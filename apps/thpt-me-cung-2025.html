@@ -785,12 +785,13 @@
     ];
 
     if (Array.isArray(window.DE_TOAN12_HK1)) {
+      const stripDollar = (s) => String(s || '').replace(/^\$+|\$+$/g, '').trim();
       window.DE_TOAN12_HK1.forEach((ex) => {
         const mcqs = ex.mcq.slice(0, 5).map((q, i) => ({
           type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: `Câu ${i + 1}`,
-          prompt: q.prompt, math: q.math,
-          correct: q.options[q.correctIndex],
-          traps: q.options.filter((_, k) => k !== q.correctIndex),
+          prompt: q.prompt, math: stripDollar(q.math),
+          correct: stripDollar(q.options[q.correctIndex]),
+          traps: q.options.filter((_, k) => k !== q.correctIndex).map(stripDollar),
           hint: q.explain
         }));
         const tfQ = {

@@ -1,0 +1,5 @@
+scripts/tikz/*.aux
+scripts/tikz/*.log
+scripts/tikz/*.pdf
+.DS_Store
+Thumbs.db

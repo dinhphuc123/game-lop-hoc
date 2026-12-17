@@ -1,0 +1,1418 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nối Cột Tìm Mật Thư Toán 12 — GV. Phúc</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-math: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: linear-gradient(135deg, #eef6ff 0%, #f8fafc 50%, #ecfdf5 100%);
+      min-height: 100vh;
+      color: #0f172a;
+      user-select: none;
+    }
+    .game-frame {
+      border: 3px solid #2563eb;
+      box-shadow: 0 18px 42px -12px rgba(37, 99, 235, 0.18);
+    }
+    .col-header {
+      background: linear-gradient(180deg, #fde68a 0%, #fcd34d 100%);
+      border: 2px solid #d97706;
+      color: #1e293b;
+      box-shadow: 0 3px 0 #d97706;
+    }
+    .match-card {
+      position: relative;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.2s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .match-card:hover:not(.matched) {
+      border-color: #3b82f6;
+      box-shadow: 0 6px 16px -4px rgba(59, 130, 246, 0.22);
+      transform: translateY(-1px);
+    }
+    .match-card.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24);
+      transform: scale(1.01);
+    }
+    .match-card.matched {
+      background: #dcfce7;
+      border-color: #16a34a;
+      cursor: default;
+      box-shadow: 0 2px 8px -2px rgba(22, 163, 74, 0.2);
+    }
+    .match-card.hint-glow {
+      border-color: #f59e0b;
+      background: #fef3c7;
+      animation: pulseHint 0.9s ease-in-out infinite;
+    }
+    .match-card.wrong-shake {
+      border-color: #ef4444;
+      background: #fee2e2;
+      animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-5px); }
+      40%, 60% { transform: translateX(5px); }
+    }
+    @keyframes pulseHint {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+    @keyframes popLetter {
+      0% { transform: scale(0.4); opacity: 0; }
+      70% { transform: scale(1.22); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .letter-pop {
+      animation: popLetter 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    .anchor-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #64748b;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      z-index: 15;
+    }
+    .anchor-right { right: -8px; }
+    .anchor-left { left: -8px; }
+    .match-card.selected .anchor-dot {
+      border-color: #2563eb;
+      background: #3b82f6;
+      transform: translateY(-50%) scale(1.2);
+    }
+    .match-card.matched .anchor-dot {
+      border-color: #16a34a;
+      background: #22c55e;
+    }
+    .katex {
+      font-size: 1.08em !important;
+    }
+    .katex-display {
+      margin: 0 !important;
+    }
+    /* Native HTML math typography fallback (renders crisp formulas even offline) */
+    .math-fb {
+      font-family: var(--font-math);
+      font-size: 1.12rem;
+      line-height: 1.35;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.14em;
+      color: #0f172a;
+    }
+    .math-fb .m-text {
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .math-fb .m-int {
+      display: inline-flex;
+      align-items: center;
+      margin-right: 0.1em;
+    }
+    .math-fb .m-int-sym {
+      font-size: 1.55em;
+      line-height: 0.95;
+      font-weight: 400;
+    }
+    .math-fb .m-int-bounds {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.65em;
+      line-height: 1.05;
+      margin-left: 0.08em;
+      margin-right: 0.15em;
+    }
+    .math-fb .m-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.12em;
+      line-height: 1.08;
+      font-size: 0.92em;
+    }
+    .math-fb .m-frac > span:first-child {
+      border-bottom: 1.5px solid #0f172a;
+      padding: 0 0.24em 0.08em;
+    }
+    .math-fb .m-frac > span:last-child {
+      padding: 0.08em 0.24em 0;
+    }
+    .math-fb .m-sqrt {
+      display: inline-flex;
+      align-items: center;
+    }
+    .math-fb .m-sqrt-bar {
+      border-top: 1.4px solid #0f172a;
+      padding: 0 0.14em;
+      margin-left: -0.04em;
+    }
+    .math-fb sup {
+      font-size: 0.72em;
+      vertical-align: 0.42em;
+    }
+    .math-fb sub {
+      font-size: 0.72em;
+      vertical-align: -0.22em;
+    }
+    .secret-tile {
+      min-width: 48px;
+      box-shadow: 0 3px 0 #1d4ed8;
+    }
+    @media (max-width: 640px) {
+      .secret-tile { min-width: 40px; }
+      .katex { font-size: 0.96em !important; }
+      .math-fb { font-size: 1rem; }
+    }
+  </style>
+  <link rel="stylesheet" href="../vendor/vn-ui-polish.css" />
+</head>
+<body class="p-2 sm:p-4 md:p-5">
+  <div class="max-w-6xl mx-auto bg-white rounded-3xl game-frame overflow-hidden">
+    <!-- Top Header -->
+    <div class="px-4 sm:px-7 pt-4 pb-4 bg-gradient-to-b from-blue-50/80 to-white border-b border-slate-100">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <a id="hubBackLink" href="../index.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-xs font-bold shadow-xs transition">
+          ← Cổng chính
+        </a>
+        <span class="text-[11px] sm:text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
+          GV. Phúc · PTDTNT THPT Bình Thuận
+        </span>
+      </div>
+      <div class="text-center">
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+          TRÒ CHƠI NỐI CỘT TÌM MẬT THƯ
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 mt-0.5 font-medium" id="topicSubtitle">
+          Toán 12 (GDPT 2018) • Chủ đề: Nguyên hàm &amp; Tích phân
+        </p>
+
+        <!-- Round Switcher -->
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2" id="roundTabs">
+          <button type="button" data-round="0" class="round-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer">
+            Vòng 1: Nguyên hàm cơ bản
+          </button>
+          <button type="button" data-round="1" class="round-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer">
+            Vòng 2: Hàm hợp &amp; Mở rộng
+          </button>
+          <button type="button" data-round="2" class="round-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer">
+            Vòng 3: Tích phân &amp; Ứng dụng
+          </button>
+          <button type="button" data-round="3" class="round-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer">
+            Vòng 4: Đồ thị Hình học
+          </button>
+          <button type="button" id="openEditorBtn" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer">
+            ⚙ Tùy chỉnh đề
+          </button>
+        </div>
+      </div>
+
+      <!-- Secret Keyword Board -->
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <div class="px-4 py-2 rounded-full bg-blue-50 border-2 border-blue-600 text-blue-900 font-extrabold text-xs sm:text-sm tracking-wide shadow-sm">
+          BẢNG MẬT THƯ
+        </div>
+        <div id="secretBoard" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"></div>
+        <div id="decodedWordDisplay" class="hidden text-xl sm:text-2xl md:text-3xl font-black text-red-600 tracking-wider ml-1 letter-pop"></div>
+      </div>
+
+      <!-- Controls & Stats Bar -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/90 border border-slate-200 rounded-2xl px-3.5 py-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="hintBtn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+            <span>Gợi ý</span>
+          </button>
+          <button type="button" id="resetBtn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+            <span>Làm lại</span>
+          </button>
+          <button type="button" id="soundToggleBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs sm:text-sm transition cursor-pointer">
+            <span id="soundIcon">🔊</span>
+            <span id="soundLabel">Âm thanh: Bật</span>
+          </button>
+          <button type="button" id="blindModeBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold text-xs sm:text-sm transition cursor-pointer" title="Ẩn chữ cái mật thư ở Cột B cho đến khi nối đúng để chống đoán ngược">
+            <span id="blindIcon">🔒</span>
+            <span id="blindLabel">Ẩn mật thư: Bật</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm font-semibold">
+          <div class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
+            ⏱ <span id="timerDisplay">00:00</span>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
+            Đúng: <span id="matchedCount">0</span>/<span id="totalCount">6</span>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700">
+            Sai: <span id="wrongCount">0</span>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800">
+            🏆 <span id="scoreDisplay">0</span>đ <span id="comboBadge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[11px] font-black">x1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Matching Stage -->
+    <div class="px-3 sm:px-6 md:px-8 py-4 relative">
+      <p class="text-center text-xs sm:text-sm text-slate-500 mb-3" id="instructionText">
+        Nhấn chọn một công thức ở <strong>Cột A</strong> rồi nhấn kết quả tương ứng ở <strong>Cột B</strong> (hoặc kéo thả từ dấu chấm nối) để giải mã mật thư.
+      </p>
+
+      <!-- Stage Wrapper with SVG overlay -->
+      <div id="matchingStage" class="relative grid grid-cols-1 md:grid-cols-[1fr_92px_1fr] gap-y-4 md:gap-y-0 items-start">
+        <!-- SVG Lines Overlay (visible on md+) -->
+        <svg id="connectorSvg" class="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+        <!-- Column A -->
+        <div class="relative z-20 flex flex-col gap-2.5">
+          <div class="col-header rounded-2xl py-2 px-4 text-center font-extrabold text-sm sm:text-base tracking-wide">
+            CỘT A — BIỂU THỨC / ĐỀ BÀI
+          </div>
+          <div id="colAList" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- Middle Spacer for Curves on Desktop -->
+        <div class="hidden md:block"></div>
+
+        <!-- Column B -->
+        <div class="relative z-20 flex flex-col gap-2.5">
+          <div class="col-header rounded-2xl py-2 px-4 text-center font-extrabold text-sm sm:text-base tracking-wide">
+            CỘT B — KẾT QUẢ &amp; KÝ TỰ MẬT THƯ
+          </div>
+          <div id="colBList" class="flex flex-col gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Victory Banner -->
+      <div id="victoryBanner" class="hidden mt-5 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white p-4 sm:p-5 shadow-lg text-center">
+        <div class="text-lg sm:text-2xl font-black tracking-wide" id="victoryTitle">
+          Chúc mừng! Mật thư là: NEWTON
+        </div>
+        <p class="text-xs sm:text-sm text-red-100 mt-1.5 max-w-2xl mx-auto" id="victoryFact"></p>
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <button type="button" id="syncHubBtn" class="px-4 py-2 rounded-full bg-amber-300 hover:bg-amber-200 text-slate-900 font-extrabold text-xs sm:text-sm shadow transition cursor-pointer">
+            🏆 Đồng bộ điểm về Cổng chính
+          </button>
+          <button type="button" id="nextRoundBtn" class="px-5 py-2 rounded-full bg-white text-red-700 hover:bg-red-50 font-extrabold text-xs sm:text-sm shadow transition cursor-pointer">
+            Chơi vòng tiếp theo →
+          </button>
+          <button type="button" id="replayVictoryBtn" class="px-4 py-2 rounded-full bg-red-800/70 hover:bg-red-800 text-white font-bold text-xs sm:text-sm border border-red-400/50 transition cursor-pointer">
+            Chơi lại vòng này
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- Teacher Customizer Modal -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Tùy chỉnh bộ câu hỏi &amp; Mật thư</h2>
+          <p class="text-xs text-slate-500">Hỗ trợ công thức LaTeX (ví dụ: <code class="bg-slate-200 px-1 rounded">\int x^2\,dx</code>). Có thể lưu/mở file JSON để tái sử dụng.</p>
+        </div>
+        <button type="button" id="closeEditorBtn" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tên vòng / Chủ đề</label>
+            <input id="editTitle" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mật thư hoàn chỉnh (hiển thị khi thắng)</label>
+            <input id="editKeyword" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold uppercase focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ghi chú kiến thức / Lời chúc khi giải mã xong</label>
+          <input id="editFact" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700">Danh sách cặp công thức (3 – 8 cặp)</span>
+            <button type="button" id="addPairRowBtn" class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs border border-blue-200 cursor-pointer">+ Thêm cặp</button>
+          </div>
+          <div id="editorPairsContainer" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer shadow-xs" title="Mỗi dòng trong Word dạng: Cột A | Cột B | Chữ cái">
+            📄 Nhập Word (.docx)
+            <input id="importWordInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
+          </label>
+          <button type="button" id="exportJsonBtn" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs cursor-pointer">
+            Lưu bộ đề (JSON)
+          </button>
+          <label class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs cursor-pointer">
+            Mở bộ đề (JSON)
+            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="cancelEditorBtn" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm cursor-pointer">Hủy</button>
+          <button type="button" id="saveEditorBtn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow cursor-pointer">Áp dụng vào trò chơi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT ROUNDS DATA (Grade 12 GDPT 2018 — Antiderivatives & Integrals)
+    // =========================================================================
+    const DEFAULT_ROUNDS = [
+      {
+        title: "Vòng 1: Bảng Nguyên Hàm Cơ Bản",
+        keyword: "NEWTON",
+        fact: "Isaac Newton (1643–1727) là một trong hai nhà toán học đặt nền móng cho phép tính vi tích phân hiện đại, gắn liền với công thức Newton–Leibniz.",
+        pairs: [
+          { id: 1, left: "\\int x^{\\alpha}\\,dx \\;\\;(\\alpha \\neq -1)", right: "\\dfrac{x^{\\alpha+1}}{\\alpha+1} + C", char: "N" },
+          { id: 2, left: "\\int \\dfrac{1}{x}\\,dx \\;\\;(x \\neq 0)", right: "\\ln|x| + C", char: "E" },
+          { id: 3, left: "\\int e^x\\,dx", right: "e^x + C", char: "W" },
+          { id: 4, left: "\\int \\cos x\\,dx", right: "\\sin x + C", char: "T" },
+          { id: 5, left: "\\int \\sin x\\,dx", right: "-\\cos x + C", char: "O" },
+          { id: 6, left: "\\int \\dfrac{1}{\\cos^2 x}\\,dx", right: "\\tan x + C", char: "N" }
+        ]
+      },
+      {
+        title: "Vòng 2: Nguyên Hàm Hàm Hợp & Mở Rộng",
+        keyword: "LEIBNIZ",
+        fact: "Gottfried Wilhelm Leibniz (1646–1716) là người sáng tạo ra ký hiệu dấu tích phân ∫ (từ chữ S — Summa) và vi phân dx mà chúng ta dùng ngày nay.",
+        pairs: [
+          { id: 1, left: "\\int a^x\\,dx \\;\\;(0 < a \\neq 1)", right: "\\dfrac{a^x}{\\ln a} + C", char: "L" },
+          { id: 2, left: "\\int \\dfrac{1}{\\sin^2 x}\\,dx", right: "-\\cot x + C", char: "E" },
+          { id: 3, left: "\\int e^{2x}\\,dx", right: "\\dfrac{1}{2}e^{2x} + C", char: "I" },
+          { id: 4, left: "\\int \\cos(3x)\\,dx", right: "\\dfrac{1}{3}\\sin(3x) + C", char: "B" },
+          { id: 5, left: "\\int \\dfrac{1}{2x+1}\\,dx", right: "\\dfrac{1}{2}\\ln|2x+1| + C", char: "N" },
+          { id: 6, left: "\\int (3x^2 - 2x)\\,dx", right: "x^3 - x^2 + C", char: "I" },
+          { id: 7, left: "\\int \\dfrac{1}{\\sqrt{x}}\\,dx \\;\\;(x > 0)", right: "2\\sqrt{x} + C", char: "Z" }
+        ]
+      },
+      {
+        title: "Vòng 3: Tích Phân & Ứng Dụng Hình Học",
+        keyword: "RIEMANN",
+        fact: "Bernhard Riemann (1826–1866) là nhà toán học người Đức đã xây dựng định nghĩa chặt chẽ về tích phân xác định (tích phân Riemann) bằng tổng diện tích các hình chữ nhật.",
+        pairs: [
+          { id: 1, left: "\\int_a^b f(x)\\,dx \\;\\;\\text{(Newton–Leibniz)}", right: "F(b) - F(a)", char: "R" },
+          { id: 2, left: "\\int_0^2 3x^2\\,dx", right: "8", char: "I" },
+          { id: 3, left: "\\int_0^{\\frac{\\pi}{2}} \\cos x\\,dx", right: "1", char: "E" },
+          { id: 4, left: "\\int_1^{e^2} \\dfrac{1}{x}\\,dx", right: "2", char: "M" },
+          { id: 5, left: "\\int_a^b f(x)\\,dx + \\int_b^c f(x)\\,dx", right: "\\int_a^c f(x)\\,dx", char: "A" },
+          { id: 6, left: "\\text{Diện tích } (H) \\text{ giới hạn bởi } y=f(x),\\,Ox,\\,x=a,\\,x=b", right: "S = \\int_a^b |f(x)|\\,dx", char: "N" },
+          { id: 7, left: "\\text{Thể tích khối tròn xoay quanh trục } Ox", right: "V = \\pi \\int_a^b [f(x)]^2\\,dx", char: "N" }
+        ]
+      },
+      {
+        title: "Vòng 4: Đồ Thị Tích Phân Hình Học",
+        keyword: "CAUCHY",
+        fact: "Augustin-Louis Cauchy (1789–1857) là nhà toán học người Pháp đã đặt nền tảng chặt chẽ cho giải tích hiện đại, giới hạn và tích phân.",
+        pairs: [
+          { id: 1, svgKey: "parabola", left: "y = x^2,\; Ox,\; x \\in [0;2]", right: "S = \\int_0^2 x^2\\,dx", char: "C" },
+          { id: 2, svgKey: "sine", left: "y = \\sin x,\; Ox,\; x \\in [0;\\pi]", right: "S = \\int_0^{\\pi} \\sin x\\,dx", char: "A" },
+          { id: 3, svgKey: "between", left: "y = x \\text{ và } y = x^2,\; x \\in [0;1]", right: "S = \\int_0^1 (x - x^2)\\,dx", char: "U" },
+          { id: 4, svgKey: "below", left: "y = -x,\; Ox,\; x \\in [0;2]", right: "S = \\int_0^2 |-x|\\,dx", char: "C" },
+          { id: 5, svgKey: "exp", left: "y = e^x,\; Ox,\; x \\in [0;1]", right: "S = \\int_0^1 e^x\\,dx", char: "H" },
+          { id: 6, svgKey: "volume", left: "\\text{Quay } y=\\sqrt{x} \\text{ quanh } Ox,\; x\\in[0;2]", right: "V = \\pi \\int_0^2 x\\,dx", char: "Y" }
+        ]
+      }
+    ];
+
+    function buildGeoSvg(key) {
+      const base = (content, label) => `
+        <svg viewBox="0 0 130 68" class="w-28 h-14 shrink-0 rounded-lg bg-slate-50 border border-slate-200">
+          <line x1="12" y1="54" x2="122" y2="54" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="22" y1="64" x2="22" y2="6" stroke="#64748b" stroke-width="1.2"/>
+          <text x="115" y="51" font-size="8" fill="#475569" font-style="italic">x</text>
+          <text x="25" y="13" font-size="8" fill="#475569" font-style="italic">y</text>
+          <text x="13" y="62" font-size="8" fill="#475569">O</text>
+          ${content}
+          <text x="72" y="14" font-size="8" fill="#1d4ed8" font-weight="700">${label}</text>
+        </svg>`;
+      if (key === "parabola") {
+        return base(`<path d="M 22 54 Q 62 52 96 14 L 96 54 Z" fill="rgba(59,130,246,0.28)" stroke="#2563eb" stroke-width="1.8"/><text x="93" y="63" font-size="8" fill="#334155">2</text>`, "y = x²");
+      }
+      if (key === "sine") {
+        return base(`<path d="M 22 54 Q 62 2 102 54 Z" fill="rgba(16,185,129,0.28)" stroke="#059669" stroke-width="1.8"/><text x="98" y="63" font-size="8" fill="#334155">π</text>`, "y = sin x");
+      }
+      if (key === "between") {
+        return base(`<path d="M 22 54 L 92 16 Q 60 50 22 54 Z" fill="rgba(147,51,234,0.28)" stroke="#7c3aed" stroke-width="1.6"/><line x1="22" y1="54" x2="92" y2="16" stroke="#2563eb" stroke-width="1.4"/><text x="89" y="63" font-size="8" fill="#334155">1</text>`, "x &amp; x²");
+      }
+      if (key === "below") {
+        return `<svg viewBox="0 0 130 68" class="w-28 h-14 shrink-0 rounded-lg bg-slate-50 border border-slate-200">
+          <line x1="12" y1="18" x2="122" y2="18" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="22" y1="64" x2="22" y2="6" stroke="#64748b" stroke-width="1.2"/>
+          <path d="M 22 18 L 96 56 L 96 18 Z" fill="rgba(239,68,68,0.26)" stroke="#dc2626" stroke-width="1.8"/>
+          <text x="115" y="15" font-size="8" fill="#475569" font-style="italic">x</text>
+          <text x="93" y="14" font-size="8" fill="#334155">2</text>
+          <text x="58" y="59" font-size="8" fill="#dc2626" font-weight="700">y = -x</text>
+        </svg>`;
+      }
+      if (key === "exp") {
+        return base(`<path d="M 22 40 Q 62 36 92 12 L 92 54 L 22 54 Z" fill="rgba(245,158,11,0.28)" stroke="#d97706" stroke-width="1.8"/><text x="89" y="63" font-size="8" fill="#334155">1</text>`, "y = eˣ");
+      }
+      return base(`<path d="M 22 54 Q 44 26 96 22 L 96 54 Z" fill="rgba(14,165,233,0.28)" stroke="#0284c7" stroke-width="1.8"/><ellipse cx="96" cy="38" rx="6" ry="16" fill="rgba(14,165,233,0.18)" stroke="#0284c7" stroke-width="1.3" stroke-dasharray="2 2"/><text x="93" y="63" font-size="8" fill="#334155">2</text>`, "Quay Ox");
+    }
+
+    const LINE_COLORS = [
+      "#2563eb", // blue
+      "#16a34a", // green
+      "#ea580c", // orange
+      "#9333ea", // purple
+      "#db2777", // pink
+      "#0891b2", // cyan
+      "#d97706", // amber
+      "#4f46e5"  // indigo
+    ];
+
+    const COL_B_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let rounds = JSON.parse(JSON.stringify(DEFAULT_ROUNDS));
+    let currentRoundIdx = 0;
+    let shuffledRight = [];
+    let matchedMap = {};       // leftId -> { rightId, color }
+    let selectedLeft = null;
+    let selectedRight = null;
+    let wrongCount = 0;
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let timerStarted = false;
+    let soundEnabled = true;
+    let blindMode = true;
+    let score = 0;
+    let streak = 0;
+    const STORAGE_KEY = "noicot_toan12_v2_rounds";
+    function saveRoundsToStorage() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rounds)); } catch (e) {}
+    }
+    function loadRoundsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length >= 4 && parsed[0].pairs) rounds = parsed;
+        }
+      } catch (e) {}
+    }
+    let audioCtx = null;
+    let isDragging = false;
+    let dragFromSide = null;
+    let dragFromId = null;
+    let dragLineEl = null;
+
+    // =========================================================================
+    // 3. WEB AUDIO API SOUND EFFECTS
+    // =========================================================================
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, type = "sine", gainVal = 0.12, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playSelectSound() { playTone(520, 0.08, "sine", 0.08); }
+    function playMatchSound() {
+      playTone(587.33, 0.12, "triangle", 0.13, 0);
+      playTone(880, 0.22, "triangle", 0.14, 0.09);
+    }
+    function playWrongSound() {
+      playTone(210, 0.14, "sawtooth", 0.08, 0);
+      playTone(170, 0.18, "sawtooth", 0.08, 0.1);
+    }
+    function playVictorySound() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.28, "triangle", 0.14, i * 0.1));
+    }
+
+    // =========================================================================
+    // 4. UTILITIES (Shuffle, KaTeX + Native HTML Math Fallback, Timer, Toast)
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      if (copy.length > 1 && copy.every((item, idx) => item.id === arr[idx].id)) {
+        [copy[0], copy[1]] = [copy[1], copy[0]];
+      }
+      return copy;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function extractBraceGroup(str, startIdx) {
+      if (str[startIdx] !== "{") return null;
+      let depth = 0;
+      for (let i = startIdx; i < str.length; i++) {
+        if (str[i] === "{") depth++;
+        else if (str[i] === "}") {
+          depth--;
+          if (depth === 0) {
+            return { content: str.slice(startIdx + 1, i), endIdx: i };
+          }
+        }
+      }
+      return null;
+    }
+
+    function latexToPrettyHtml(raw) {
+      let s = escapeHtml(raw);
+
+      // Replace \text{...}
+      let guard = 0;
+      while (s.includes("\\text{") && guard++ < 20) {
+        const idx = s.indexOf("\\text{");
+        const grp = extractBraceGroup(s, idx + 5);
+        if (!grp) break;
+        s = s.slice(0, idx) + `<span class="m-text">${grp.content}</span>` + s.slice(grp.endIdx + 1);
+      }
+
+      // Replace \dfrac{a}{b} and \frac{a}{b}
+      guard = 0;
+      while ((s.includes("\\dfrac{") || s.includes("\\frac{")) && guard++ < 20) {
+        const isD = s.includes("\\dfrac{");
+        const token = isD ? "\\dfrac{" : "\\frac{";
+        const idx = s.indexOf(token);
+        const num = extractBraceGroup(s, idx + token.length - 1);
+        if (!num) break;
+        const den = extractBraceGroup(s, num.endIdx + 1);
+        if (!den) break;
+        const fracHtml = `<span class="m-frac"><span>${latexToPrettyHtml(num.content)}</span><span>${latexToPrettyHtml(den.content)}</span></span>`;
+        s = s.slice(0, idx) + fracHtml + s.slice(den.endIdx + 1);
+      }
+
+      // Replace \sqrt{...}
+      guard = 0;
+      while (s.includes("\\sqrt{") && guard++ < 20) {
+        const idx = s.indexOf("\\sqrt{");
+        const grp = extractBraceGroup(s, idx + 5);
+        if (!grp) break;
+        s = s.slice(0, idx) + `<span class="m-sqrt"><span>√</span><span class="m-sqrt-bar">${latexToPrettyHtml(grp.content)}</span></span>` + s.slice(grp.endIdx + 1);
+      }
+
+      // Replace definite integrals \int_{low}^{high} or \int_a^b
+      s = s.replace(/\\int_(\{[^}]+\}|[a-zA-Z0-9])\^(\{[^}]+\}|[a-zA-Z0-9])/g, (_, low, high) => {
+        const cleanLow = low.startsWith("{") ? latexToPrettyHtml(low.slice(1, -1)) : low;
+        const cleanHigh = high.startsWith("{") ? latexToPrettyHtml(high.slice(1, -1)) : high;
+        return `<span class="m-int"><span class="m-int-sym">∫</span><span class="m-int-bounds"><span>${cleanHigh}</span><span>${cleanLow}</span></span></span>`;
+      });
+
+      // Replace indefinite integral \int
+      s = s.replace(/\\int\b/g, `<span class="m-int"><span class="m-int-sym">∫</span></span>`);
+
+      // Common LaTeX symbols & functions
+      s = s
+        .replace(/\\alpha/g, "α")
+        .replace(/\\beta/g, "β")
+        .replace(/\\pi/g, "π")
+        .replace(/\\neq/g, "≠")
+        .replace(/\\leq/g, "≤")
+        .replace(/\\geq/g, "≥")
+        .replace(/\\cdot/g, "·")
+        .replace(/\\ln/g, "ln")
+        .replace(/\\sin/g, "sin")
+        .replace(/\\cos/g, "cos")
+        .replace(/\\tan/g, "tan")
+        .replace(/\\cot/g, "cot")
+        .replace(/\\,|\\;|\\:/g, " ");
+
+      // Superscripts ^{...} and ^x
+      guard = 0;
+      while (s.includes("^{") && guard++ < 25) {
+        const idx = s.indexOf("^{");
+        const grp = extractBraceGroup(s, idx + 1);
+        if (!grp) break;
+        s = s.slice(0, idx) + `<sup>${grp.content}</sup>` + s.slice(grp.endIdx + 1);
+      }
+      s = s.replace(/\^([a-zA-Z0-9αβπ])/g, "<sup>$1</sup>");
+
+      // Subscripts _{...} and _x
+      guard = 0;
+      while (s.includes("_{") && guard++ < 25) {
+        const idx = s.indexOf("_{");
+        const grp = extractBraceGroup(s, idx + 1);
+        if (!grp) break;
+        s = s.slice(0, idx) + `<sub>${grp.content}</sub>` + s.slice(grp.endIdx + 1);
+      }
+      s = s.replace(/_([a-zA-Z0-9])/g, "<sub>$1</sub>");
+
+      return s;
+    }
+
+    function renderLatex(tex, el) {
+      if (window.katex && typeof window.katex.render === "function") {
+        try {
+          window.katex.render(tex, el, { throwOnError: false, displayMode: false });
+          return;
+        } catch (e) {
+          // fallback below
+        }
+      }
+      el.innerHTML = `<span class="math-fb">${latexToPrettyHtml(tex)}</span>`;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startTimerIfNeeded() {
+      if (timerStarted) return;
+      timerStarted = true;
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timerSeconds++;
+        document.getElementById("timerDisplay").textContent = formatTime(timerSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("opacity-0");
+      t.classList.add("opacity-100");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        t.classList.remove("opacity-100");
+        t.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 5. CORE GAME RENDERING & LOGIC
+    // =========================================================================
+    function loadRound(idx) {
+      currentRoundIdx = idx;
+      const round = rounds[currentRoundIdx];
+      shuffledRight = shuffleArray(round.pairs);
+      matchedMap = {};
+      selectedLeft = null;
+      selectedRight = null;
+      wrongCount = 0;
+      score = 0;
+      streak = 0;
+      timerSeconds = 0;
+      const scEl = document.getElementById("scoreDisplay");
+      if (scEl) scEl.textContent = "0";
+      const cbEl = document.getElementById("comboBadge");
+      if (cbEl) cbEl.classList.add("hidden");
+      timerStarted = false;
+      stopTimer();
+
+      document.getElementById("timerDisplay").textContent = "00:00";
+      document.getElementById("wrongCount").textContent = "0";
+      document.getElementById("matchedCount").textContent = "0";
+      document.getElementById("totalCount").textContent = String(round.pairs.length);
+      document.getElementById("topicSubtitle").textContent = `Toán 12 (GDPT 2018) • ${round.title}`;
+      document.getElementById("victoryBanner").classList.add("hidden");
+      document.getElementById("decodedWordDisplay").classList.add("hidden");
+
+      updateRoundTabsUI();
+      renderSecretBoard();
+      renderColumns();
+      requestAnimationFrame(() => drawAllConnectors());
+    }
+
+    function updateRoundTabsUI() {
+      document.querySelectorAll(".round-btn").forEach((btn) => {
+        const r = Number(btn.dataset.round);
+        if (r === currentRoundIdx) {
+          btn.className = "round-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition cursor-pointer";
+        } else {
+          btn.className = "round-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-white hover:bg-blue-50 text-slate-700 border border-slate-300 transition cursor-pointer";
+        }
+      });
+    }
+
+    function renderSecretBoard() {
+      const round = rounds[currentRoundIdx];
+      const board = document.getElementById("secretBoard");
+      board.innerHTML = "";
+      round.pairs.forEach((pair, idx) => {
+        const isUnlocked = Boolean(matchedMap[pair.id]);
+        const tile = document.createElement("div");
+        tile.className = "secret-tile rounded-xl border-2 border-blue-600 bg-white overflow-hidden text-center";
+        tile.innerHTML = `
+          <div class="bg-blue-600 text-white text-[11px] font-extrabold py-0.5 leading-tight">${idx + 1}</div>
+          <div class="h-9 sm:h-10 flex items-center justify-center font-black text-lg sm:text-xl ${isUnlocked ? 'text-red-600 letter-pop' : 'text-slate-300'}">
+            ${isUnlocked ? pair.char : "?"}
+          </div>
+        `;
+        board.appendChild(tile);
+      });
+    }
+
+    function renderColumns() {
+      const round = rounds[currentRoundIdx];
+      const colA = document.getElementById("colAList");
+      const colB = document.getElementById("colBList");
+      colA.innerHTML = "";
+      colB.innerHTML = "";
+
+      round.pairs.forEach((pair, idx) => {
+        const card = document.createElement("div");
+        card.className = "match-card rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-h-[64px]";
+        card.dataset.side = "left";
+        card.dataset.id = String(pair.id);
+
+        const badge = document.createElement("span");
+        badge.className = "w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-600 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs";
+        badge.textContent = String(idx + 1);
+
+        const mathWrap = document.createElement("div");
+        mathWrap.className = "flex-1 overflow-x-auto py-0.5 text-slate-900 font-medium flex items-center gap-2.5";
+        if (pair.svgKey) {
+          const svgBox = document.createElement("div");
+          svgBox.innerHTML = buildGeoSvg(pair.svgKey);
+          mathWrap.appendChild(svgBox.firstElementChild);
+          const lbl = document.createElement("div");
+          renderLatex(pair.left, lbl);
+          mathWrap.appendChild(lbl);
+        } else {
+          renderLatex(pair.left, mathWrap);
+        }
+
+        const dot = document.createElement("span");
+        dot.className = "anchor-dot anchor-right hidden md:block";
+        dot.title = "Kéo hoặc nhấn để nối";
+
+        card.appendChild(badge);
+        card.appendChild(mathWrap);
+        card.appendChild(dot);
+
+        card.addEventListener("click", () => handleCardClick("left", pair.id));
+        card.addEventListener("pointerdown", (e) => handlePointerDown(e, "left", pair.id));
+        colA.appendChild(card);
+      });
+
+      shuffledRight.forEach((pair, idx) => {
+        const card = document.createElement("div");
+        card.className = "match-card rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-h-[64px]";
+        card.dataset.side = "right";
+        card.dataset.id = String(pair.id);
+
+        const dot = document.createElement("span");
+        dot.className = "anchor-dot anchor-left hidden md:block";
+        dot.title = "Kéo hoặc nhấn để nối";
+
+        const badge = document.createElement("span");
+        badge.className = "w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-indigo-600 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs";
+        badge.textContent = COL_B_LABELS[idx] || String(idx + 1);
+
+        const mathWrap = document.createElement("div");
+        mathWrap.className = "flex-1 overflow-x-auto py-0.5 text-slate-900 font-medium";
+        renderLatex(pair.right, mathWrap);
+
+        const charTag = document.createElement("span");
+        charTag.className = "colb-char-tag px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-red-600 font-black text-sm sm:text-base shrink-0";
+        charTag.dataset.char = pair.char;
+        charTag.dataset.pid = String(pair.id);
+        const isPairMatched = Boolean(matchedMap[pair.id]);
+        charTag.textContent = (!blindMode || isPairMatched) ? `(${pair.char})` : "(🔒)";
+
+        card.appendChild(dot);
+        card.appendChild(badge);
+        card.appendChild(mathWrap);
+        card.appendChild(charTag);
+
+        card.addEventListener("click", () => handleCardClick("right", pair.id));
+        card.addEventListener("pointerdown", (e) => handlePointerDown(e, "right", pair.id));
+        colB.appendChild(card);
+      });
+
+      syncCardStates();
+    }
+
+    function syncCardStates() {
+      const matchedRightIds = new Set(Object.values(matchedMap).map((m) => m.rightId));
+      document.querySelectorAll(".match-card").forEach((card) => {
+        const side = card.dataset.side;
+        const id = Number(card.dataset.id);
+        card.classList.remove("selected", "matched", "hint-glow");
+
+        if (side === "left") {
+          if (matchedMap[id]) card.classList.add("matched");
+          else if (selectedLeft === id) card.classList.add("selected");
+        } else {
+          const isM = matchedRightIds.has(id);
+          if (isM) card.classList.add("matched");
+          else if (selectedRight === id) card.classList.add("selected");
+          const ct = card.querySelector(".colb-char-tag");
+          if (ct) ct.textContent = (!blindMode || isM) ? `(${ct.dataset.char})` : "(🔒)";
+        }
+      });
+    }
+
+    function handleCardClick(side, id) {
+      if (side === "left" && matchedMap[id]) return;
+      if (side === "right" && Object.values(matchedMap).some((m) => m.rightId === id)) return;
+
+      startTimerIfNeeded();
+
+      if (side === "left") {
+        selectedLeft = selectedLeft === id ? null : id;
+        playSelectSound();
+      } else {
+        selectedRight = selectedRight === id ? null : id;
+        playSelectSound();
+      }
+
+      syncCardStates();
+
+      if (selectedLeft !== null && selectedRight !== null) {
+        evaluatePair(selectedLeft, selectedRight);
+      }
+    }
+
+    function evaluatePair(leftId, rightId) {
+      const round = rounds[currentRoundIdx];
+      if (leftId === rightId) {
+        const pairIdx = round.pairs.findIndex((p) => p.id === leftId);
+        const color = LINE_COLORS[pairIdx % LINE_COLORS.length];
+        matchedMap[leftId] = { rightId, color };
+        selectedLeft = null;
+        selectedRight = null;
+
+        streak++;
+        const gained = 100 + (streak > 1 ? (streak - 1) * 20 : 0);
+        score += gained;
+        document.getElementById("scoreDisplay").textContent = String(score);
+        const cb = document.getElementById("comboBadge");
+        if (streak >= 2) {
+          cb.textContent = `Combo x${streak}`;
+          cb.classList.remove("hidden");
+        }
+        playMatchSound();
+        syncCardStates();
+        renderSecretBoard();
+        drawAllConnectors();
+
+        const matchedTotal = Object.keys(matchedMap).length;
+        document.getElementById("matchedCount").textContent = String(matchedTotal);
+
+        if (matchedTotal === round.pairs.length) {
+          handleVictory();
+        }
+      } else {
+        wrongCount++;
+        streak = 0;
+        score = Math.max(0, score - 25);
+        document.getElementById("wrongCount").textContent = String(wrongCount);
+        document.getElementById("scoreDisplay").textContent = String(score);
+        document.getElementById("comboBadge").classList.add("hidden");
+        playWrongSound();
+
+        const leftCard = document.querySelector(`.match-card[data-side="left"][data-id="${leftId}"]`);
+        const rightCard = document.querySelector(`.match-card[data-side="right"][data-id="${rightId}"]`);
+        if (leftCard) leftCard.classList.add("wrong-shake");
+        if (rightCard) rightCard.classList.add("wrong-shake");
+
+        selectedLeft = null;
+        selectedRight = null;
+
+        setTimeout(() => {
+          if (leftCard) leftCard.classList.remove("wrong-shake");
+          if (rightCard) rightCard.classList.remove("wrong-shake");
+          syncCardStates();
+        }, 420);
+      }
+    }
+
+    function handleVictory() {
+      stopTimer();
+      playVictorySound();
+      const round = rounds[currentRoundIdx];
+
+      const decodedEl = document.getElementById("decodedWordDisplay");
+      decodedEl.textContent = round.keyword;
+      decodedEl.classList.remove("hidden");
+
+      document.getElementById("victoryTitle").textContent = `Chúc mừng! Mật thư là: ${round.keyword}`;
+      document.getElementById("victoryFact").textContent = `${round.fact} (Hoàn thành trong ${formatTime(timerSeconds)}, sai ${wrongCount} lần).`;
+
+      const nextBtn = document.getElementById("nextRoundBtn");
+      if (currentRoundIdx < rounds.length - 1) {
+        nextBtn.textContent = `Chơi ${rounds[currentRoundIdx + 1].title.split(":")[0]} →`;
+      } else {
+        nextBtn.textContent = "Quay lại Vòng 1 ↻";
+      }
+
+      document.getElementById("victoryBanner").classList.remove("hidden");
+
+      if (typeof confetti === "function") {
+        confetti({ particleCount: 90, spread: 72, origin: { y: 0.62 } });
+        setTimeout(() => {
+          confetti({ particleCount: 55, angle: 60, spread: 55, origin: { x: 0.1, y: 0.65 } });
+          confetti({ particleCount: 55, angle: 120, spread: 55, origin: { x: 0.9, y: 0.65 } });
+        }, 250);
+      }
+    }
+
+    // =========================================================================
+    // 6. SVG BEZIER CONNECTOR LINES & DRAG-TO-CONNECT
+    // =========================================================================
+    function getAnchorPos(side, id) {
+      const stage = document.getElementById("matchingStage");
+      const stageRect = stage.getBoundingClientRect();
+      const card = document.querySelector(`.match-card[data-side="${side}"][data-id="${id}"]`);
+      if (!card) return null;
+      const cardRect = card.getBoundingClientRect();
+      const x = side === "left"
+        ? (cardRect.right - stageRect.left)
+        : (cardRect.left - stageRect.left);
+      const y = (cardRect.top + cardRect.height / 2) - stageRect.top;
+      return { x, y };
+    }
+
+    function createBezierPath(x1, y1, x2, y2) {
+      const dx = Math.max(Math.abs(x2 - x1) * 0.55, 42);
+      const cx1 = x1 + (x2 >= x1 ? dx : -dx);
+      const cx2 = x2 - (x2 >= x1 ? dx : -dx);
+      return `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`;
+    }
+
+    function drawAllConnectors() {
+      const svg = document.getElementById("connectorSvg");
+      const stage = document.getElementById("matchingStage");
+      svg.setAttribute("viewBox", `0 0 ${stage.clientWidth} ${stage.clientHeight}`);
+      svg.innerHTML = "";
+
+      Object.entries(matchedMap).forEach(([leftIdStr, info]) => {
+        const leftId = Number(leftIdStr);
+        const p1 = getAnchorPos("left", leftId);
+        const p2 = getAnchorPos("right", info.rightId);
+        if (!p1 || !p2) return;
+
+        const halo = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        halo.setAttribute("d", createBezierPath(p1.x, p1.y, p2.x, p2.y));
+        halo.setAttribute("fill", "none");
+        halo.setAttribute("stroke", "#ffffff");
+        halo.setAttribute("stroke-width", "8");
+        halo.setAttribute("stroke-linecap", "round");
+        svg.appendChild(halo);
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", createBezierPath(p1.x, p1.y, p2.x, p2.y));
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", info.color);
+        path.setAttribute("stroke-width", "4.5");
+        path.setAttribute("stroke-linecap", "round");
+        svg.appendChild(path);
+      });
+    }
+
+    function handlePointerDown(e, side, id) {
+      if (window.innerWidth < 768) return;
+      if (side === "left" && matchedMap[id]) return;
+      if (side === "right" && Object.values(matchedMap).some((m) => m.rightId === id)) return;
+
+      isDragging = true;
+      dragFromSide = side;
+      dragFromId = id;
+
+      const svg = document.getElementById("connectorSvg");
+      const p1 = getAnchorPos(side, id);
+      if (!p1) return;
+
+      dragLineEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      dragLineEl.setAttribute("fill", "none");
+      dragLineEl.setAttribute("stroke", "#2563eb");
+      dragLineEl.setAttribute("stroke-width", "3.5");
+      dragLineEl.setAttribute("stroke-dasharray", "7 5");
+      dragLineEl.setAttribute("stroke-linecap", "round");
+      dragLineEl.setAttribute("d", `M ${p1.x} ${p1.y} L ${p1.x} ${p1.y}`);
+      svg.appendChild(dragLineEl);
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging || !dragLineEl) return;
+      const stage = document.getElementById("matchingStage");
+      const rect = stage.getBoundingClientRect();
+      const p1 = getAnchorPos(dragFromSide, dragFromId);
+      if (!p1) return;
+      const x2 = e.clientX - rect.left;
+      const y2 = e.clientY - rect.top;
+      dragLineEl.setAttribute("d", createBezierPath(p1.x, p1.y, x2, y2));
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (dragLineEl) {
+        dragLineEl.remove();
+        dragLineEl = null;
+      }
+
+      const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+      const targetCard = targetEl ? targetEl.closest(".match-card") : null;
+      if (targetCard) {
+        const targetSide = targetCard.dataset.side;
+        const targetId = Number(targetCard.dataset.id);
+        if (targetSide !== dragFromSide) {
+          startTimerIfNeeded();
+          const leftId = dragFromSide === "left" ? dragFromId : targetId;
+          const rightId = dragFromSide === "right" ? dragFromId : targetId;
+          const alreadyMatched = matchedMap[leftId] || Object.values(matchedMap).some((m) => m.rightId === rightId);
+          if (!alreadyMatched) {
+            evaluatePair(leftId, rightId);
+          }
+        }
+      }
+      dragFromSide = null;
+      dragFromId = null;
+    });
+
+    // =========================================================================
+    // 7. HINT & CONTROLS
+    // =========================================================================
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      const round = rounds[currentRoundIdx];
+      const unmatched = round.pairs.filter((p) => !matchedMap[p.id]);
+      if (unmatched.length === 0) {
+        showToast("Bạn đã giải mã xong toàn bộ mật thư!");
+        return;
+      }
+      startTimerIfNeeded();
+      const target = unmatched[0];
+      selectedLeft = null;
+      selectedRight = null;
+      syncCardStates();
+
+      const leftCard = document.querySelector(`.match-card[data-side="left"][data-id="${target.id}"]`);
+      const rightCard = document.querySelector(`.match-card[data-side="right"][data-id="${target.id}"]`);
+      if (leftCard) leftCard.classList.add("hint-glow");
+      if (rightCard) rightCard.classList.add("hint-glow");
+      playSelectSound();
+      showToast("Gợi ý: Hai thẻ đang phát sáng màu vàng là một cặp đúng!");
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      loadRound(currentRoundIdx);
+      showToast("Đã xáo trộn lại Cột B và bắt đầu lại!");
+    });
+
+    document.getElementById("replayVictoryBtn").addEventListener("click", () => {
+      loadRound(currentRoundIdx);
+    });
+
+    document.getElementById("nextRoundBtn").addEventListener("click", () => {
+      const nextIdx = (currentRoundIdx + 1) % rounds.length;
+      loadRound(nextIdx);
+    });
+
+    document.getElementById("soundToggleBtn").addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundIcon").textContent = soundEnabled ? "🔊" : "🔇";
+      document.getElementById("soundLabel").textContent = soundEnabled ? "Âm thanh: Bật" : "Âm thanh: Tắt";
+      if (soundEnabled) playSelectSound();
+    });
+
+    document.getElementById("blindModeBtn").addEventListener("click", () => {
+      blindMode = !blindMode;
+      document.getElementById("blindIcon").textContent = blindMode ? "🔒" : "🔓";
+      document.getElementById("blindLabel").textContent = blindMode ? "Ẩn mật thư: Bật" : "Ẩn mật thư: Tắt";
+      syncCardStates();
+      showToast(blindMode ? "Đã bật chế độ ẩn ký tự Cột B (chống đoán ngược)!" : "Đã hiện sẵn ký tự mật thư ở Cột B.");
+    });
+
+    document.querySelectorAll(".round-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        loadRound(Number(btn.dataset.round));
+      });
+    });
+
+    // =========================================================================
+    // 8. TEACHER EDITOR MODAL (CUSTOMIZE / EXPORT JSON / IMPORT JSON)
+    // =========================================================================
+    const editorModal = document.getElementById("editorModal");
+    const pairsContainer = document.getElementById("editorPairsContainer");
+
+    function createPairEditorRow(pair) {
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-1 sm:grid-cols-[1fr_1fr_70px_36px] gap-2 items-start bg-slate-50 p-2.5 rounded-xl border border-slate-200";
+      row.innerHTML = `
+        <div>
+          <input type="text" class="pair-left w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white" placeholder="LaTeX Cột A" />
+          <div class="preview-left mt-1 px-2 py-1 rounded bg-white border border-slate-200 text-xs min-h-[24px] flex items-center"></div>
+        </div>
+        <div>
+          <input type="text" class="pair-right w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white" placeholder="LaTeX Cột B" />
+          <div class="preview-right mt-1 px-2 py-1 rounded bg-white border border-slate-200 text-xs min-h-[24px] flex items-center"></div>
+        </div>
+        <input type="text" maxlength="2" class="pair-char px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-extrabold text-center text-red-600 uppercase bg-white" placeholder="Chữ" />
+        <button type="button" class="remove-pair-btn w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs cursor-pointer" title="Xóa cặp">✕</button>
+      `;
+      const leftIn = row.querySelector(".pair-left");
+      const rightIn = row.querySelector(".pair-right");
+      const prevL = row.querySelector(".preview-left");
+      const prevR = row.querySelector(".preview-right");
+      const syncPrev = () => {
+        renderLatex(leftIn.value.trim() || "\\text{(Trống)}", prevL);
+        renderLatex(rightIn.value.trim() || "\\text{(Trống)}", prevR);
+      };
+      leftIn.addEventListener("input", syncPrev);
+      rightIn.addEventListener("input", syncPrev);
+      setTimeout(syncPrev, 0);
+      row.querySelector(".pair-left").value = pair.left || "";
+      row.querySelector(".pair-right").value = pair.right || "";
+      row.querySelector(".pair-char").value = pair.char || "";
+      row.querySelector(".remove-pair-btn").addEventListener("click", () => {
+        if (pairsContainer.children.length <= 3) {
+          showToast("Cần tối thiểu 3 cặp công thức!");
+          return;
+        }
+        row.remove();
+      });
+      return row;
+    }
+
+    function openEditor() {
+      const round = rounds[currentRoundIdx];
+      document.getElementById("editTitle").value = round.title;
+      document.getElementById("editKeyword").value = round.keyword;
+      document.getElementById("editFact").value = round.fact;
+      pairsContainer.innerHTML = "";
+      round.pairs.forEach((p) => pairsContainer.appendChild(createPairEditorRow(p)));
+      editorModal.classList.remove("hidden");
+    }
+
+    function closeEditor() {
+      editorModal.classList.add("hidden");
+    }
+
+    document.getElementById("openEditorBtn").addEventListener("click", openEditor);
+    document.getElementById("closeEditorBtn").addEventListener("click", closeEditor);
+    document.getElementById("cancelEditorBtn").addEventListener("click", closeEditor);
+
+    document.getElementById("addPairRowBtn").addEventListener("click", () => {
+      if (pairsContainer.children.length >= 8) {
+        showToast("Tối đa 8 cặp công thức mỗi vòng!");
+        return;
+      }
+      pairsContainer.appendChild(createPairEditorRow({ left: "", right: "", char: "A" }));
+    });
+
+    document.getElementById("saveEditorBtn").addEventListener("click", () => {
+      const title = document.getElementById("editTitle").value.trim() || "Vòng tùy chỉnh";
+      const keyword = document.getElementById("editKeyword").value.trim().toUpperCase() || "TOAN12";
+      const fact = document.getElementById("editFact").value.trim() || "Chúc mừng bạn đã hoàn thành xuất sắc!";
+      const newPairs = [];
+      let nextId = 1;
+
+      pairsContainer.querySelectorAll(":scope > div").forEach((row) => {
+        const left = row.querySelector(".pair-left").value.trim();
+        const right = row.querySelector(".pair-right").value.trim();
+        const char = (row.querySelector(".pair-char").value.trim() || "?").toUpperCase();
+        if (left && right) {
+          newPairs.push({ id: nextId++, left, right, char });
+        }
+      });
+
+      if (newPairs.length < 3) {
+        showToast("Vui lòng nhập đầy đủ ít nhất 3 cặp công thức!");
+        return;
+      }
+
+      rounds[currentRoundIdx] = { title, keyword, fact, pairs: newPairs };
+      saveRoundsToStorage();
+      closeEditor();
+      loadRound(currentRoundIdx);
+      showToast("Đã cập nhật bộ câu hỏi thành công!");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const dataStr = JSON.stringify(rounds, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bo-de-noi-cot-toan-12.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Đã tải xuống tệp bộ đề JSON!");
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].pairs) {
+            rounds = parsed;
+            currentRoundIdx = 0;
+            closeEditor();
+            loadRound(0);
+            showToast("Đã nhập bộ đề JSON thành công!");
+          } else {
+            showToast("Tệp JSON không đúng định dạng bộ đề!");
+          }
+        } catch (err) {
+          showToast("Không thể đọc tệp JSON!");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Word (.docx) Pair Importer & Hub Score Sync
+    document.getElementById("importWordInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        if (typeof mammoth === "undefined") throw new Error("Cần kết nối mạng để đọc file .docx");
+        const buf = await file.arrayBuffer();
+        const res = await mammoth.extractRawText({ arrayBuffer: buf });
+        const lines = (res.value || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const parsedPairs = [];
+        lines.forEach((line, idx) => {
+          const parts = line.includes("|") ? line.split("|") : line.includes("=>") ? line.split("=>") : null;
+          if (parts && parts.length >= 2) {
+            const left = parts[0].replace(/^\d+[\.\)]\s*/, "").replace(/^\$|\$$/g, "").trim();
+            const right = parts[1].replace(/^\$|\$$/g, "").trim();
+            const ch = (parts[2] || String.fromCharCode(65 + (idx % 26))).trim().toUpperCase().slice(0, 2);
+            if (left && right) parsedPairs.push({ left, right, char: ch });
+          }
+        });
+        if (parsedPairs.length < 3) {
+          showToast("Cần ít nhất 3 dòng dạng: Cột A | Cột B | Chữ cái (hoặc Cột A => Cột B)");
+          return;
+        }
+        pairsContainer.innerHTML = "";
+        parsedPairs.slice(0, 8).forEach(p => pairsContainer.appendChild(createPairEditorRow(p)));
+        document.getElementById("editKeyword").value = parsedPairs.slice(0, 8).map(p => p.char).join("");
+        showToast(`Đã nạp ${Math.min(parsedPairs.length, 8)} cặp từ ${file.name}! Kiểm tra rồi bấm Áp dụng.`);
+      } catch (err) {
+        showToast("Lỗi đọc Word: " + (err.message || err));
+      }
+    });
+
+    document.getElementById("syncHubBtn").addEventListener("click", () => {
+      try {
+        const HUB_KEY = "toan_thpt_hub_phuc_v2";
+        const raw = localStorage.getItem(HUB_KEY);
+        const hub = raw ? JSON.parse(raw) : { teams: [{ name: "Tổ 1", score: 0 }] };
+        if (!Array.isArray(hub.teams) || !hub.teams.length) hub.teams = [{ name: "Tổ 1", score: 0 }];
+        const pts = Math.max(10, (rounds[currentRoundIdx]?.pairs?.length || 6) * 10);
+        hub.teams[0].score += pts;
+        localStorage.setItem(HUB_KEY, JSON.stringify(hub));
+        showToast(`🏆 Đã cộng +${pts} điểm vào Bảng điểm Cổng chính!`);
+      } catch {
+        showToast("Không thể đồng bộ điểm lúc này.");
+      }
+    });
+
+    // Iframe-safe Back link & Student Mode (?mode=student)
+    (function () {
+      const isStudent = new URLSearchParams(location.search).get("mode") === "student";
+      const hubBack = document.getElementById("hubBackLink");
+      if (hubBack) {
+        if (isStudent) hubBack.href = "../index.html?mode=student";
+        hubBack.addEventListener("click", (e) => {
+          if (window.self !== window.top) { e.preventDefault(); window.parent.postMessage({ type: "PHUC_HUB_CLOSE" }, "*"); }
+        });
+      }
+      if (isStudent) {
+        ["openEditorBtn", "syncHubBtn"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = "none";
+        });
+      }
+    })();
+
+    // =========================================================================
+    // 9. RESIZE OBSERVER & INITIALIZATION
+    // =========================================================================
+    window.addEventListener("resize", () => {
+      drawAllConnectors();
+    });
+
+    window.addEventListener("load", () => {
+      loadRoundsFromStorage();
+      loadRound(0);
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => drawAllConnectors());
+        ro.observe(document.getElementById("matchingStage"));
+      }
+    });
+  </script>
+</body>
+</html>

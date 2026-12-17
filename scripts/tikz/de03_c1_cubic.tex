@@ -1,0 +1,18 @@
+\documentclass[border=4pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[scale=0.72,>=stealth]
+  \clip (-1.6,-3.8) rectangle (3.6,2.8);
+  \draw[->] (-1.4,0) -- (3.4,0) node[below] {$x$};
+  \draw[->] (0,-3.6) -- (0,2.6) node[right] {$y$};
+  \draw[very thick,blue!80!black,samples=100,domain=-1.15:3.15] plot (\x,{\x^3 - 3*\x^2 + 1});
+  \draw[dashed,gray] (2,0) -- (2,-3) -- (0,-3);
+  \fill[red] (0,1) circle (2.2pt);
+  \fill[red] (2,-3) circle (2.2pt);
+  \node[below left,font=\small] at (0,0) {$O$};
+  \node[left,font=\small] at (0,1) {$1$};
+  \node[above,font=\small] at (2,0) {$2$};
+  \node[left,font=\small] at (0,-3) {$-3$};
+\end{tikzpicture}
+\end{document}

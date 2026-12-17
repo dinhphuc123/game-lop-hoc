@@ -1,0 +1,2624 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mê Cung Toán THPT 2025 — GV. Phúc</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="de-toan12-hk1.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root {
+      --math-scale: 1;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #f0f9ff 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .maze-cell {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5); }
+      50% { box-shadow: 0 0 0 9px rgba(37, 99, 235, 0); }
+    }
+    .cell-current {
+      animation: pulseGlow 1.9s infinite;
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) translateX(0); }
+      25% { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) translateX(-6px); }
+      50% { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) translateX(6px); }
+      75% { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) translateX(-4px); }
+    }
+    .shake-ribbon {
+      animation: shakeX 0.4s ease-in-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .katex {
+      font-size: calc(1.04em * var(--math-scale));
+    }
+    .question-katex .katex {
+      font-size: calc(1.3em * var(--math-scale));
+    }
+    .cell-math .katex {
+      font-size: calc(0.84em * var(--math-scale));
+    }
+    .ribbon-bar {
+      position: absolute;
+      transform-origin: center center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+    .ribbon-active {
+      cursor: pointer;
+    }
+    .ribbon-active:hover,
+    .ribbon-sync-hover {
+      background-color: #dbeafe !important;
+      border-color: #1d4ed8 !important;
+      color: #1e3a8a !important;
+      box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.5) !important;
+      z-index: 19 !important;
+    }
+    .cell-target-clickable {
+      cursor: pointer;
+    }
+    .cell-target-clickable:hover,
+    .cell-sync-hover {
+      border-color: #2563eb !important;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25), 0 8px 18px -4px rgba(37, 99, 235, 0.3) !important;
+      transform: translateY(-2px);
+    }
+    .btn-sync-hover {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+      box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.25) !important;
+    }
+    #explorerToken {
+      position: absolute;
+      z-index: 30;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: left 0.62s cubic-bezier(0.22, 1, 0.36, 1), top 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes floatUpFade {
+      0% { transform: translate(-50%, -50%) scale(0.85); opacity: 0; }
+      20% { transform: translate(-50%, -85%) scale(1.06); opacity: 1; }
+      100% { transform: translate(-50%, -155%) scale(1); opacity: 0; }
+    }
+    .maze-float-pop {
+      position: absolute;
+      z-index: 35;
+      pointer-events: none;
+      animation: floatUpFade 0.95s ease-out forwards;
+    }
+    .ribbon-bar .katex {
+      font-size: 0.82em;
+    }
+    #scratchCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      header, #statusSection, #specialModal, #victoryModal, #scratchpadModal, #editorModal, #toastBanner, .no-print {
+        display: none !important;
+      }
+      body { background: #ffffff !important; }
+      main { display: block !important; padding: 0 !important; max-width: 100% !important; }
+      #leftMazeCol {
+        width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      #mazeStage {
+        border: 1.5px solid #334155 !important;
+        background: #ffffff !important;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="../vendor/vn-ui-polish.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Classroom Control Bar -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <a id="hubBackLink" href="../index.html" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition no-print" title="Quay về Trạm điều khiển Cổng chính">
+          <span>←</span>
+          <span class="hidden xl:inline">Cổng chính</span>
+        </a>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shrink-0">
+          <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">Mê Cung Toán THPT</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-amber-400 text-slate-950 uppercase">Pro 2025</span>
+          </div>
+          <p class="text-[11px] text-slate-300 hidden sm:block">GV. Phúc · PTDTNT THPT Bình Thuận • 3 dạng đề GDPT 2018</p>
+        </div>
+      </div>
+
+      <!-- Classroom Controls -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <label for="topicSelect" class="sr-only">Chọn chuyên đề Toán THPT</label>
+        <select id="topicSelect" class="bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm font-medium rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer max-w-[180px] sm:max-w-[240px]">
+          <option value="0" selected>Toán 12: Đạo hàm &amp; Khảo sát hàm số</option>
+          <option value="1">Toán 12: Nguyên hàm, Tích phân &amp; Oxyz</option>
+          <option value="2">Toán 11: Lượng giác, Mũ-Logarit &amp; Đạo hàm</option>
+          <option value="3">Toán 10: Hàm bậc hai, Vectơ &amp; Xác suất</option>
+          <option value="4">Toán 12 HK1 — Đề số 02 (Mã 102)</option>
+          <option value="5">Toán 12 HK1 — Đề số 03 (Mã 103)</option>
+          <option value="6">Toán 12 HK1 — Đề số 04 (Mã 104)</option>
+          <option value="7">Toán 12 HK1 — Đề số 05 (Mã 105)</option>
+        </select>
+
+        <button id="teamModeBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Chuyển chế độ: Cả lớp / 2 Đội / 4 Tổ">
+          <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+          <span id="teamModeLabel" class="hidden md:inline">Cả lớp</span>
+        </button>
+
+        <select id="mazeSizeSelect" class="bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm font-semibold rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer" title="Chọn kích thước bản đồ mê cung">
+          <option value="3">3×3 Nhanh</option>
+          <option value="4" selected>4×4 Chuẩn</option>
+          <option value="5">5×5 Mở rộng</option>
+        </select>
+
+        <button id="newMazeBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Sinh mê cung hành lang chéo ngẫu nhiên mới">
+          <i data-lucide="shuffle" class="w-4 h-4 text-violet-400"></i>
+          <span class="hidden lg:inline">Đổi mê cung</span>
+        </button>
+
+        <button id="scratchpadBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Mở bảng nháp viết tay Oxy">
+          <i data-lucide="pen-tool" class="w-4 h-4 text-pink-400"></i>
+          <span class="hidden md:inline">Bảng nháp</span>
+        </button>
+
+        <button id="teacherPeekBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Giáo viên bật/tắt tô xanh toàn bộ lộ trình đáp án">
+          <i data-lucide="eye" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden lg:inline">Đáp án</span>
+        </button>
+
+        <button id="printBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="In phiếu mê cung A4 ngang (bật Đáp án để in bản Giáo viên)">
+          <i data-lucide="printer" class="w-4 h-4 text-teal-400"></i>
+          <span class="hidden xl:inline">In A4</span>
+        </button>
+
+        <button id="editQuizBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Sửa đề, lưu &amp; xuất/nhập JSON">
+          <i data-lucide="file-json" class="w-4 h-4 text-emerald-400"></i>
+          <span class="hidden md:inline">Sửa / JSON</span>
+        </button>
+
+        <div class="hidden sm:flex items-center bg-slate-800 border border-slate-700 rounded-lg overflow-hidden">
+          <button id="fontDecBtn" type="button" class="px-2 py-1.5 text-xs font-bold hover:bg-slate-700 cursor-pointer" title="Giảm cỡ chữ công thức">A-</button>
+          <button id="fontIncBtn" type="button" class="px-2 py-1.5 text-xs font-bold hover:bg-slate-700 border-l border-slate-700 cursor-pointer" title="Tăng cỡ chữ công thức">A+</button>
+        </div>
+
+        <button id="soundToggleBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Bật / Tắt âm thanh">
+          <i data-lucide="volume-2" class="w-4 h-4 text-slate-200"></i>
+        </button>
+
+        <button id="fullscreenBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer hidden sm:inline-flex" title="Toàn màn hình trình chiếu">
+          <i data-lucide="maximize-2" class="w-4 h-4 text-slate-200"></i>
+        </button>
+
+        <button id="resetBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer" title="Chơi lại từ đầu">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Chơi lại</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Status & Countdown Strip -->
+  <section id="statusSection" class="max-w-[1440px] w-full mx-auto px-3 sm:px-5 pt-3">
+    <div class="bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-sm px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-4">
+        <span id="progressBadge" class="px-2.5 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-emerald-100 text-emerald-800">Chặng 1 / 7</span>
+
+        <div id="soloScoreWrap" class="flex items-center gap-3.5">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+            <span class="text-xs font-medium text-slate-500">Điểm:</span>
+            <span id="scoreDisplay" class="text-base font-extrabold text-slate-900">0</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="flame" class="w-4 h-4 text-orange-500"></i>
+            <span class="text-xs font-medium text-slate-500">Chuỗi:</span>
+            <span id="streakDisplay" class="text-base font-extrabold text-orange-600">0</span>
+          </div>
+        </div>
+
+        <div id="teamScoreWrap" class="hidden flex flex-wrap items-center gap-1.5 sm:gap-2"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1">
+          <button id="life5050Btn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer" title="Loại bỏ bớt hành lang sai ở câu Trắc nghiệm">50/50</button>
+          <button id="lifeDoubleBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer" title="Nhân đôi điểm cho chặng hiện tại">×2 Điểm</button>
+          <button id="addTimeBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer" title="Cộng thêm 30 giây">+30s</button>
+        </div>
+
+        <div class="flex items-center gap-1 text-xs sm:text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i>
+          <span id="wrongCountDisplay" class="font-bold text-rose-600">0</span>
+        </div>
+
+        <div id="timerPill" class="flex items-center gap-1.5 bg-slate-100 rounded-xl px-3 py-1 border border-slate-200 transition">
+          <i data-lucide="hourglass" class="w-4 h-4 text-slate-600"></i>
+          <span id="timerDisplay" class="font-mono font-extrabold text-sm text-slate-900">00:45</span>
+          <button id="pauseTimerBtn" type="button" class="ml-1 text-slate-500 hover:text-slate-900 cursor-pointer" title="Tạm dừng / Tiếp tục đồng hồ">
+            <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+      <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500" style="width: 100%"></div>
+    </div>
+  </section>
+
+  <!-- Main Full-Width Interactive Maze Stage -->
+  <main class="max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-3 flex-1 flex flex-col">
+    <div id="leftMazeCol" class="w-full bg-white rounded-3xl border border-slate-200 shadow-md p-3.5 sm:p-5 flex-1 flex flex-col">
+      <!-- Compact Maze Header + Current Step Status -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="boardTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Bản đồ Mê cung 4×4</h2>
+          <span id="roomTag" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800 no-print">Phòng A1 — Câu 1</span>
+          <span id="levelBadge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700 no-print">NB</span>
+          <span id="doubleBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950 no-print">×2 ĐIỂM</span>
+          <span id="turnIndicator" class="hidden px-2.5 py-0.5 rounded-full text-xs font-extrabold text-white no-print">Lượt Tổ 1</span>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="openSpecialBtn" type="button" class="hidden items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-purple-600 hover:bg-purple-500 text-white shadow cursor-pointer">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+            <span id="openSpecialLabel">Mở câu hỏi</span>
+          </button>
+          <div class="flex items-center gap-1.5 text-[10px] font-bold">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-900 border border-yellow-400">Ô đề</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white">Đường đúng</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-600 text-white">Đang giải</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline Compact Feedback & Hint Banner (only visible on feedback) -->
+      <div id="feedbackBox" class="hidden mb-3 rounded-2xl px-4 py-2.5 text-sm border pop-in no-print">
+        <div class="flex items-center gap-2.5">
+          <div id="feedbackIcon" class="shrink-0"></div>
+          <div class="flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span id="feedbackTitle" class="font-extrabold"></span>
+            <span id="feedbackText" class="text-slate-700 text-xs sm:text-sm"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Width 4x4 Ribbon Maze Stage -->
+      <div id="mazeStage" class="relative w-full bg-slate-50/90 rounded-2xl border-2 border-slate-300 p-4 sm:p-6 select-none overflow-hidden flex-1">
+        <div id="mazeRibbonsLayer" class="absolute inset-0 pointer-events-none"></div>
+        <div id="mazeGrid" class="relative z-20 grid grid-cols-4 gap-x-10 gap-y-10 sm:gap-x-16 sm:gap-y-12"></div>
+        <div id="explorerToken" class="hidden w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 border-2 border-white shadow-lg flex items-center justify-center text-white text-base">🧭</div>
+        <div id="mazeFloatLayer" class="absolute inset-0 pointer-events-none z-35"></div>
+      </div>
+
+      <!-- Path Breadcrumb -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-100 no-print">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="font-semibold text-slate-700">Lộ trình tô xanh:</span>
+          <span id="pathTrail" class="font-mono text-emerald-700 font-bold">A1</span>
+        </div>
+        <span class="text-slate-400 hidden sm:inline">Nhấn trực tiếp vào dải hành lang (ngang, dọc, chéo) hoặc ô kế cận để chọn đường đi</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Special Challenge Modal (Only for Phần II: Đúng/Sai 4 ý & Phần III: Trả lời ngắn) -->
+  <div id="specialModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 p-5 sm:p-6 pop-in">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span id="specialBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800">Phần II • Đúng / Sai</span>
+          <span id="specialLevel" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">TH–VD</span>
+        </div>
+        <button id="closeSpecialBtn" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer" title="Thu gọn để xem bản đồ">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 mb-4 text-center">
+        <p id="specialPrompt" class="text-xs sm:text-sm text-indigo-200 font-medium mb-1.5"></p>
+        <div id="specialMath" class="question-katex text-xl sm:text-2xl font-bold"></div>
+      </div>
+      <div id="specialAnswerArea"></div>
+      <div id="specialFeedback" class="hidden mt-3 rounded-2xl p-3 text-xs sm:text-sm border"></div>
+    </div>
+  </div>
+
+  <!-- Victory & Error Analytics Modal -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 pop-in">
+      <div class="p-6 text-center border-b border-slate-100">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg mb-3">
+          <i data-lucide="award" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-900">Về Đích Mê Cung THPT!</h2>
+        <p id="victorySubtitle" class="text-sm text-slate-600 mt-1">Cả lớp đã tô xanh trọn vẹn lộ trình 3 dạng đề chuẩn 2025.</p>
+
+        <div class="grid grid-cols-3 gap-2.5 mt-4">
+          <div class="bg-blue-50 rounded-2xl p-3">
+            <p class="text-[11px] font-semibold text-blue-600 uppercase">Tổng điểm</p>
+            <p id="finalScore" class="text-xl font-extrabold text-blue-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-emerald-50 rounded-2xl p-3">
+            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Tổng thời gian</p>
+            <p id="finalTime" class="text-xl font-extrabold text-emerald-900 mt-0.5">00:00</p>
+          </div>
+          <div class="bg-rose-50 rounded-2xl p-3">
+            <p class="text-[11px] font-semibold text-rose-600 uppercase">Tổng lần sai</p>
+            <p id="finalWrong" class="text-xl font-extrabold text-rose-900 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div id="victoryTeamSummary" class="hidden mt-4 bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm font-bold text-slate-800"></div>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 bg-slate-50/70">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">Tổng kết lỗ hổng kiến thức cuối tiết</h3>
+        <div id="errorAnalyticsList" class="space-y-2 text-left text-xs sm:text-sm"></div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 flex flex-col sm:flex-row gap-2.5 bg-white rounded-b-3xl">
+        <button id="syncHubBtn" type="button" class="py-2.5 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-sm transition cursor-pointer">🏆 Đồng bộ điểm về Cổng chính</button>
+        <button id="replayVictoryBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition cursor-pointer">Chơi lại (Sinh mê cung mới)</button>
+        <button id="nextTopicVictoryBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition cursor-pointer">Chuyên đề tiếp theo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Teacher Scratchpad Modal -->
+  <div id="scratchpadModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-4xl w-full h-[82vh] flex flex-col shadow-2xl border border-slate-200 pop-in overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="pen-tool" class="w-4 h-4 text-pink-400"></i>
+          <h2 class="text-sm sm:text-base font-extrabold">Bảng nháp viết tay trực tiếp</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-pen-color="#0f172a" class="pen-color-btn w-6 h-6 rounded-full bg-slate-900 ring-2 ring-white cursor-pointer" title="Bút đen"></button>
+          <button type="button" data-pen-color="#2563eb" class="pen-color-btn w-6 h-6 rounded-full bg-blue-600 cursor-pointer" title="Bút xanh dương"></button>
+          <button type="button" data-pen-color="#dc2626" class="pen-color-btn w-6 h-6 rounded-full bg-red-600 cursor-pointer" title="Bút đỏ"></button>
+          <button type="button" data-pen-color="#059669" class="pen-color-btn w-6 h-6 rounded-full bg-emerald-600 cursor-pointer" title="Bút xanh lá"></button>
+
+          <button id="penEraserBtn" type="button" class="ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">Tẩy</button>
+          <button id="gridBgBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">Nền: Lưới Oxy</button>
+          <button id="undoCanvasBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">Hoàn tác</button>
+          <button id="clearCanvasBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Xóa hết</button>
+          <button id="closeScratchpadBtn" type="button" class="ml-1 p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer" title="Đóng bảng nháp">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="scratchContainer" class="relative flex-1 bg-white overflow-hidden">
+        <canvas id="scratchCanvas" class="w-full h-full block"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Question Editor & JSON Import/Export Modal -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 pop-in">
+      <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Biên soạn đề &amp; Quản trị JSON (Toán THPT)</h2>
+          <p class="text-xs text-slate-500">Hỗ trợ LaTeX (\dfrac, \sqrt, \int, \vec). Lưu tự động vào trình duyệt hoặc Xuất/Nhập tệp .json.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="importDocInput" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm cursor-pointer" title="Nhập đề trực tiếp từ file Word (.docx) hoặc PDF chuẩn 2025">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Nhập Word / PDF
+          </label>
+          <input id="importDocInput" type="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
+          <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Xuất JSON
+          </button>
+          <label for="importJsonInput" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Nhập JSON
+          </label>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          <button id="closeEditorBtn" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="editorList" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+
+      <div class="px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-b-3xl">
+        <button id="restoreDefaultBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200 transition cursor-pointer">Khôi phục đề gốc</button>
+        <div class="flex items-center gap-2">
+          <button id="cancelEditorBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 transition cursor-pointer">Hủy</button>
+          <button id="saveEditorBtn" type="button" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">Lưu &amp; Áp dụng ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & 4 VERIFIED TOÁN THPT TOPICS + AUTHENTIC DECOY CELLS
+    // =========================================================================
+    let ROWS = 4;
+    let COLS = 4;
+    const ROW_LABELS = ['A', 'B', 'C', 'D', 'E'];
+    const STORAGE_KEY = 'me_cung_toan_thpt_ribbon_v2';
+    const HUB_STORAGE_KEY = 'toan_thpt_hub_phuc_v2';
+
+    const TEAM_STYLES = [
+      { name: 'Tổ 1', bg: 'bg-blue-50', border: 'border-blue-500', text: 'text-blue-800', badge: 'bg-blue-600' },
+      { name: 'Tổ 2', bg: 'bg-orange-50', border: 'border-orange-500', text: 'text-orange-800', badge: 'bg-orange-500' },
+      { name: 'Tổ 3', bg: 'bg-emerald-50', border: 'border-emerald-500', text: 'text-emerald-800', badge: 'bg-emerald-600' },
+      { name: 'Tổ 4', bg: 'bg-purple-50', border: 'border-purple-500', text: 'text-purple-800', badge: 'bg-purple-600' }
+    ];
+
+    const DEFAULT_TOPICS = [
+      {
+        title: 'Toán 12: Đạo hàm & Khảo sát hàm số',
+        decoys: [
+          { shortLabel: 'Đạo hàm', math: 'y = x^4 - 2x^2', ans: "4x^3 - 4x" },
+          { shortLabel: 'TC ngang', math: 'y = \\frac{3x+1}{x-2}', ans: 'y = 3' },
+          { shortLabel: 'Cực trị', math: 'y = -x^3 + 3x', ans: 'x = \\pm 1' },
+          { shortLabel: 'Đồng biến', math: 'y = x^2 - 4x', ans: '(2; +\\infty)' },
+          { shortLabel: 'GTNN [1;3]', math: 'y = x + \\frac{4}{x}', ans: '4' },
+          { shortLabel: 'TC đứng', math: 'y = \\frac{x+1}{2x-4}', ans: 'x = 2' },
+          { shortLabel: 'Đạo hàm', math: 'y = \\sqrt{x^2+1}', ans: '\\frac{x}{\\sqrt{x^2+1}}' },
+          { shortLabel: 'Cực đại', math: 'y = x^3 - 12x', ans: 'x = -2' }
+        ],
+        questions: [
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Đạo hàm',
+            prompt: 'Tính đạo hàm của hàm số bậc ba:',
+            math: 'y = x^3 - 3x^2 + 2',
+            correct: "3x^2 - 6x",
+            traps: ["3x^2 - 3x", "x^2 - 6x", "3x^2 - 6x + 2"],
+            hint: 'Áp dụng $(x^3)\' = 3x^2$, $(-3x^2)\' = -6x$ và đạo hàm của hằng số $2$ bằng $0$.'
+          },
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'TC đứng',
+            prompt: 'Đường tiệm cận đứng của đồ thị hàm số sau là:',
+            math: 'y = \\dfrac{2x - 1}{x + 3}',
+            correct: 'x = -3',
+            traps: ['x = 3', 'y = 2', 'x = \\frac{1}{2}'],
+            hint: 'Nghiệm mẫu số $x + 3 = 0 \\Leftrightarrow x = -3$ (không là nghiệm tử số) là tiệm cận đứng.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 60, shortLabel: 'Nghịch biến',
+            prompt: 'Hàm số sau nghịch biến trên khoảng nào?',
+            math: 'y = x^3 - 3x + 5',
+            correct: '(-1; 1)',
+            traps: ['(-\\infty; -1)', '(1; +\\infty)', '(0; 2)'],
+            hint: 'Giải $y\' = 3x^2 - 3 < 0 \\Leftrightarrow x^2 < 1 \\Leftrightarrow x \\in (-1; 1)$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 75, shortLabel: 'GTLN [0;2]',
+            prompt: 'Giá trị lớn nhất của hàm số trên đoạn $[0; 2]$ là:',
+            math: 'y = x^3 - 3x + 1',
+            correct: '3',
+            traps: ['1', '-1', '5'],
+            hint: 'Ta có $y\' = 0 \\Rightarrow x = 1 \\in [0; 2]$. Tính $y(0) = 1$, $y(1) = -1$, $y(2) = 3 \\Rightarrow \\max = 3$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 75, shortLabel: 'TC xiên',
+            prompt: 'Đường tiệm cận xiên của đồ thị hàm số sau là:',
+            math: 'y = \\dfrac{x^2 + 2x + 3}{x + 1}',
+            correct: 'y = x + 1',
+            traps: ['y = x - 1', 'y = x + 2', 'y = 2x + 1'],
+            hint: 'Chia đa thức: $y = x + 1 + \\dfrac{2}{x + 1}$, nên tiệm cận xiên là $y = x + 1$.'
+          },
+          {
+            type: 'tf', level: 'TH–VD', timeLimit: 90, shortLabel: 'Cửa Đ/S',
+            prompt: 'Cửa Khóa Kép (Phần II — Đúng/Sai): Cho hàm số',
+            math: 'f(x) = x^3 - 3x^2 + 4',
+            statements: [
+              { text: 'Đạo hàm của hàm số là $f\'(x) = 3x^2 - 6x$.', isTrue: true },
+              { text: 'Hàm số đạt cực tiểu tại điểm $x = 0$.', isTrue: false },
+              { text: 'Giá trị cực tiểu của hàm số bằng $0$.', isTrue: true },
+              { text: 'Đồ thị hàm số cắt trục tung tại điểm $(0; 4)$.', isTrue: true }
+            ],
+            hint: '$f\'(x) = 3x(x - 2)$ đổi dấu $(+) \\to (-)$ qua $x = 0$ (cực đại) và $(-) \\to (+)$ qua $x = 2$ (cực tiểu, $f(2) = 0$).'
+          },
+          {
+            type: 'short', level: 'VD', timeLimit: 120, shortLabel: 'Ải TLN',
+            prompt: 'Cổng Về Đích (Phần III — Trả lời ngắn): Tính tổng giá trị cực đại và giá trị cực tiểu của hàm số:',
+            math: 'y = x^3 - 3x + 2',
+            answer: '4',
+            hint: 'Hai điểm cực trị là $x = -1$ ($y_{\\text{CĐ}} = 4$) và $x = 1$ ($y_{\\text{CT}} = 0$), tổng bằng $4 + 0 = 4$.'
+          }
+        ]
+      },
+      {
+        title: 'Toán 12: Nguyên hàm, Tích phân & Oxyz',
+        decoys: [
+          { shortLabel: 'Nguyên hàm', math: '\\int e^{2x}dx', ans: '\\frac{1}{2}e^{2x}+C' },
+          { shortLabel: 'Tích phân', math: '\\int_0^1 3x^2dx', ans: '1' },
+          { shortLabel: 'Độ dài', math: '\\vec{u}=(3;4;0)', ans: '5' },
+          { shortLabel: 'Tâm cầu', math: 'x^2+y^2+z^2=4', ans: 'O(0;0;0)' },
+          { shortLabel: 'Tích vô hướng', math: '(1;2;0)\\cdot(2;1;3)', ans: '4' },
+          { shortLabel: 'Nguyên hàm', math: '\\int \\cos x\\,dx', ans: '\\sin x + C' },
+          { shortLabel: 'Khoảng cách', math: 'A(0;0;3) \\to Oxy', ans: '3' },
+          { shortLabel: 'VT chỉ phương', math: '\\frac{x}{2}=\\frac{y}{-1}=\\frac{z}{3}', ans: '(2;-1;3)' }
+        ],
+        questions: [
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Nguyên hàm',
+            prompt: 'Họ nguyên hàm của hàm số sau là:',
+            math: 'f(x) = 3x^2 + 2',
+            correct: 'x^3 + 2x + C',
+            traps: ['6x + C', '3x^3 + 2x + C', 'x^3 + C'],
+            hint: 'Áp dụng $\\int x^n\\,dx = \\dfrac{x^{n+1}}{n+1} + C$ và $\\int 2\\,dx = 2x + C$.'
+          },
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Tích phân',
+            prompt: 'Tính giá trị tích phân sau:',
+            math: 'I = \\int_0^2 2x\\,dx',
+            correct: '4',
+            traps: ['2', '8', '6'],
+            hint: 'Ta có $I = \\left. x^2 \\right|_0^2 = 2^2 - 0^2 = 4$.'
+          },
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'VTPT (P)',
+            prompt: 'Trong không gian $Oxyz$, vectơ pháp tuyến của mặt phẳng $(P)$ là:',
+            math: '2x - y + 3z - 5 = 0',
+            correct: '(2; -1; 3)',
+            traps: ['(2; 1; 3)', '(2; -1; -5)', '(-1; 3; -5)'],
+            hint: 'Các hệ số đứng trước $x, y, z$ lần lượt là tọa độ vectơ pháp tuyến $(2; -1; 3)$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 60, shortLabel: 'Trung điểm',
+            prompt: 'Trong $Oxyz$, cho $A(1; 2; -1)$ và $B(3; 0; 5)$. Tọa độ trung điểm $M$ của $AB$ là:',
+            math: 'A(1;2;-1),\\; B(3;0;5)',
+            correct: '(2; 1; 2)',
+            traps: ['(2; -2; 6)', '(4; 2; 4)', '(1; -1; 3)'],
+            hint: 'Cộng từng tọa độ rồi chia 2: $\\left(\\dfrac{1+3}{2}; \\dfrac{2+0}{2}; \\dfrac{-1+5}{2}\\right) = (2; 1; 2)$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 60, shortLabel: 'Tích phân ln',
+            prompt: 'Tính giá trị tích phân sau:',
+            math: '\\int_1^e \\dfrac{1}{x}\\,dx',
+            correct: '1',
+            traps: ['e', '0', 'e - 1'],
+            hint: '$\\int_1^e \\dfrac{1}{x}\\,dx = \\left.\\ln|x|\\right|_1^e = \\ln e - \\ln 1 = 1 - 0 = 1$.'
+          },
+          {
+            type: 'tf', level: 'TH–VD', timeLimit: 90, shortLabel: 'Cửa Đ/S',
+            prompt: 'Cửa Khóa Kép (Phần II — Đúng/Sai): Trong $Oxyz$, cho mặt cầu',
+            math: '(x - 1)^2 + (y + 2)^2 + z^2 = 9',
+            statements: [
+              { text: 'Tâm mặt cầu là $I(1; -2; 0)$.', isTrue: true },
+              { text: 'Bán kính mặt cầu bằng $R = 9$.', isTrue: false },
+              { text: 'Điểm $A(1; 1; 0)$ nằm trên mặt cầu $(S)$.', isTrue: true },
+              { text: 'Gốc tọa độ $O(0; 0; 0)$ nằm trong mặt cầu $(S)$.', isTrue: true }
+            ],
+            hint: 'Mặt cầu có tâm $I(1; -2; 0)$ và bán kính $R = \\sqrt{9} = 3$; $OI^2 = 5 < 9$ nên $O$ nằm trong $(S)$.'
+          },
+          {
+            type: 'short', level: 'VD', timeLimit: 120, shortLabel: 'Ải TLN',
+            prompt: 'Cổng Về Đích (Phần III — Trả lời ngắn): Tính diện tích hình phẳng giới hạn bởi $y = x^2$, trục $Ox$ và $x = 0$, $x = 3$:',
+            math: 'S = \\int_0^3 x^2\\,dx',
+            answer: '9',
+            hint: 'Ta có $S = \\left.\\dfrac{x^3}{3}\\right|_0^3 = \\dfrac{27}{3} - 0 = 9$.'
+          }
+        ]
+      },
+      {
+        title: 'Toán 11: Lượng giác, Mũ-Logarit & Đạo hàm',
+        decoys: [
+          { shortLabel: 'Logarit', math: '\\log_5 25', ans: '2' },
+          { shortLabel: 'Lượng giác', math: '\\cos(\\pi/3)', ans: '1/2' },
+          { shortLabel: 'Cấp số nhân', math: 'u_1=2, q=3 \\to u_3', ans: '18' },
+          { shortLabel: 'Giới hạn', math: '\\lim \\frac{2n+1}{n}', ans: '2' },
+          { shortLabel: 'Phương trình', math: '3^x = 27', ans: 'x = 3' },
+          { shortLabel: 'Đạo hàm', math: 'y = \\sin(2x)', ans: '2\\cos 2x' },
+          { shortLabel: 'Lũy thừa', math: '8^{2/3}', ans: '4' },
+          { shortLabel: 'Chu kì', math: 'y = \\tan x', ans: '\\pi' }
+        ],
+        questions: [
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Tập giá trị',
+            prompt: 'Tập giá trị của hàm số lượng giác sau là:',
+            math: 'y = \\sin x',
+            correct: '[-1; 1]',
+            traps: ['(-1; 1)', '\\mathbb{R}', '[0; 1]'],
+            hint: 'Với mọi $x \\in \\mathbb{R}$, luôn có $-1 \\le \\sin x \\le 1$.'
+          },
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'PT mũ',
+            prompt: 'Tìm nghiệm của phương trình mũ:',
+            math: '2^{x - 1} = 8',
+            correct: 'x = 4',
+            traps: ['x = 2', 'x = 3', 'x = 5'],
+            hint: 'Viết $8 = 2^3$, suy ra $x - 1 = 3 \\Leftrightarrow x = 4$.'
+          },
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Logarit',
+            prompt: 'Tính giá trị của biểu thức logarit:',
+            math: '\\log_2 16 + \\log_3 27',
+            correct: '7',
+            traps: ['12', '17', '6'],
+            hint: 'Ta có $\\log_2 16 = 4$ và $\\log_3 27 = 3$, nên $P = 4 + 3 = 7$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 60, shortLabel: 'Cấp số cộng',
+            prompt: 'Cho cấp số cộng $(u_n)$ có $u_1 = 3$ và công sai $d = 2$. Tính $u_5$:',
+            math: 'u_1 = 3,\\; d = 2',
+            correct: '11',
+            traps: ['13', '9', '48'],
+            hint: 'Thay $u_1 = 3, d = 2$ vào $u_5 = u_1 + 4d = 3 + 4 \\cdot 2 = 11$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 60, shortLabel: 'Đạo hàm',
+            prompt: 'Tính đạo hàm của hàm số hợp:',
+            math: 'y = \\cos(3x)',
+            correct: '-3\\sin(3x)',
+            traps: ['3\\sin(3x)', '-\\sin(3x)', '-3\\cos(3x)'],
+            hint: 'Áp dụng $(\\cos u)\' = -u\' \\cdot \\sin u = -3\\sin(3x)$.'
+          },
+          {
+            type: 'tf', level: 'TH–VD', timeLimit: 90, shortLabel: 'Cửa Đ/S',
+            prompt: 'Cửa Khóa Kép (Phần II — Đúng/Sai): Xét hàm số logarit',
+            math: 'y = \\log_2(x - 1)',
+            statements: [
+              { text: 'Tập xác định của hàm số là $D = (1; +\\infty)$.', isTrue: true },
+              { text: 'Hàm số nghịch biến trên tập xác định.', isTrue: false },
+              { text: 'Đồ thị hàm số đi qua điểm $(2; 0)$.', isTrue: true },
+              { text: 'Phương trình $\\log_2(x - 1) = 3$ có nghiệm $x = 9$.', isTrue: true }
+            ],
+            hint: 'Điều kiện $x > 1$; vì cơ số $2 > 1$ nên hàm số đồng biến trên $(1; +\\infty)$.'
+          },
+          {
+            type: 'short', level: 'VD', timeLimit: 120, shortLabel: 'Ải TLN',
+            prompt: 'Cổng Về Đích (Phần III — Trả lời ngắn): Tính giới hạn sau:',
+            math: '\\lim_{x \\to 2} \\dfrac{x^2 - 4}{x - 2}',
+            answer: '4',
+            hint: 'Phân tích $x^2 - 4 = (x - 2)(x + 2)$, rút gọn còn $x + 2$, thay $x = 2$ được $L = 4$.'
+          }
+        ]
+      },
+      {
+        title: 'Toán 10: Hàm bậc hai, Vectơ & Xác suất',
+        decoys: [
+          { shortLabel: 'Hoán vị', math: 'P_4 = 4!', ans: '24' },
+          { shortLabel: 'Chỉnh hợp', math: 'A_5^2', ans: '20' },
+          { shortLabel: 'Độ dài', math: '\\vec{u}=(6;8)', ans: '10' },
+          { shortLabel: 'Trục đối xứng', math: 'y=x^2-6x+1', ans: 'x=3' },
+          { shortLabel: 'BPT bậc 2', math: 'x^2 - 4 < 0', ans: '(-2;2)' },
+          { shortLabel: 'Tổ hợp', math: 'C_5^3', ans: '10' },
+          { shortLabel: 'Tổng 2 vectơ', math: '(1;2)+(3;-1)', ans: '(4;1)' },
+          { shortLabel: 'Bán kính', math: 'x^2+y^2=16', ans: 'R = 4' }
+        ],
+        questions: [
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Đỉnh Parabol',
+            prompt: 'Tọa độ đỉnh $I$ của parabol $(P)$ sau là:',
+            math: 'y = x^2 - 4x + 5',
+            correct: 'I(2; 1)',
+            traps: ['I(-2; 17)', 'I(2; 5)', 'I(4; 5)'],
+            hint: 'Hoành độ đỉnh $x_I = -\\dfrac{b}{2a} = 2$, tung độ $y_I = 2^2 - 4 \\cdot 2 + 5 = 1$.'
+          },
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Tích vô hướng',
+            prompt: 'Cho $\\vec{a} = (2; -3)$ và $\\vec{b} = (1; 4)$. Tính tích vô hướng:',
+            math: '\\vec{a} \\cdot \\vec{b}',
+            correct: '-10',
+            traps: ['14', '-14', '10'],
+            hint: 'Ta có $\\vec{a} \\cdot \\vec{b} = 2 \\cdot 1 + (-3) \\cdot 4 = 2 - 12 = -10$.'
+          },
+          {
+            type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: 'Tổ hợp',
+            prompt: 'Số cách chọn 2 học sinh từ 6 học sinh để trực nhật là:',
+            math: 'C_6^2',
+            correct: '15',
+            traps: ['30', '12', '36'],
+            hint: 'Chọn không phân biệt thứ tự dùng tổ hợp: $C_6^2 = \\dfrac{6 \\cdot 5}{2} = 15$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 60, shortLabel: 'BPT bậc hai',
+            prompt: 'Tập nghiệm của bất phương trình bậc hai sau là:',
+            math: 'x^2 - 5x + 6 \\le 0',
+            correct: '[2; 3]',
+            traps: ['(2; 3)', '(-\\infty; 2] \\cup [3; +\\infty)', '[-3; -2]'],
+            hint: 'Tam thức có nghiệm $x = 2, x = 3$ và $a = 1 > 0$, nên nhỏ hơn hoặc bằng $0$ trên $[2; 3]$.'
+          },
+          {
+            type: 'mcq', level: 'TH', timeLimit: 60, shortLabel: 'Xác suất',
+            prompt: 'Gieo một con xúc xắc cân đối 1 lần. Xác suất ra mặt chẵn là:',
+            math: 'P(\\text{mặt chẵn})',
+            correct: '\\frac{1}{2}',
+            traps: ['\\frac{1}{3}', '\\frac{1}{6}', '\\frac{2}{3}'],
+            hint: 'Có 3 mặt chẵn $\\{2; 4; 6\\}$ trên 6 mặt, nên $P = \\dfrac{3}{6} = \\dfrac{1}{2}$.'
+          },
+          {
+            type: 'tf', level: 'TH–VD', timeLimit: 90, shortLabel: 'Cửa Đ/S',
+            prompt: 'Cửa Khóa Kép (Phần II — Đúng/Sai): Trong $Oxy$, cho đường tròn',
+            math: '(x - 2)^2 + (y + 1)^2 = 25',
+            statements: [
+              { text: 'Tâm đường tròn là $I(2; -1)$.', isTrue: true },
+              { text: 'Bán kính đường tròn bằng $R = 5$.', isTrue: true },
+              { text: 'Điểm $M(5; 3)$ nằm trên đường tròn $(C)$.', isTrue: true },
+              { text: 'Khoảng cách từ tâm $I$ đến trục $Ox$ bằng $2$.', isTrue: false }
+            ],
+            hint: 'Khoảng cách từ $I(2; -1)$ đến trục $Ox$ là $|y_I| = |-1| = 1$, không phải $2$.'
+          },
+          {
+            type: 'short', level: 'VD', timeLimit: 120, shortLabel: 'Ải TLN',
+            prompt: 'Cổng Về Đích (Phần III — Trả lời ngắn): Tìm hệ số của $x^2$ trong khai triển:',
+            math: '(x + 2)^4',
+            answer: '24',
+            hint: 'Số hạng chứa $x^2$ là $C_4^2 \\cdot x^2 \\cdot 2^2 = 6 \\cdot 4 x^2 = 24x^2$, nên hệ số là $24$.'
+          }
+        ]
+      }
+    ];
+
+    if (Array.isArray(window.DE_TOAN12_HK1)) {
+      window.DE_TOAN12_HK1.forEach((ex) => {
+        const mcqs = ex.mcq.slice(0, 5).map((q, i) => ({
+          type: 'mcq', level: 'NB', timeLimit: 45, shortLabel: `Câu ${i + 1}`,
+          prompt: q.prompt, math: q.math,
+          correct: q.options[q.correctIndex],
+          traps: q.options.filter((_, k) => k !== q.correctIndex),
+          hint: q.explain
+        }));
+        const tfQ = {
+          type: 'tf', level: 'TH', timeLimit: 75, shortLabel: 'Đúng/Sai',
+          prompt: ex.tf.prompt, math: ex.tf.math,
+          statements: ex.tf.statements, hint: ex.tf.hint
+        };
+        const shQ = {
+          type: 'short', level: 'VD', timeLimit: 75, shortLabel: 'Trả lời ngắn',
+          prompt: ex.short.prompt, math: ex.short.math,
+          answer: ex.short.answer, hint: ex.short.hint
+        };
+        DEFAULT_TOPICS.push({
+          title: ex.title,
+          decoys: DEFAULT_TOPICS[0].decoys,
+          questions: [...mcqs, tfQ, shQ]
+        });
+      });
+    }
+
+    let topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === DEFAULT_TOPICS.length) {
+          topics = parsed;
+        }
+      }
+    } catch (e) {
+      // ignore storage errors
+    }
+
+    function persistTopics() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(topics));
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    // =========================================================================
+    // 2. 8-CONNECTED NON-CROSSING RIBBON MAZE GENERATOR (HORIZONTAL + VERTICAL + DIAGONAL)
+    // =========================================================================
+    function edgeKey(a, b) {
+      const k1 = `${a.r}-${a.c}`;
+      const k2 = `${b.r}-${b.c}`;
+      return k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
+    }
+
+    function getSubSquareDiagKey(a, b) {
+      if (Math.abs(a.r - b.r) === 1 && Math.abs(a.c - b.c) === 1) {
+        return `${Math.min(a.r, b.r)}-${Math.min(a.c, b.c)}`;
+      }
+      return null;
+    }
+
+    function generateRibbonMazeGraph(topicIdx) {
+      // Curated pools of 8-cell winding paths WITH diagonals for 3x3, 4x4, and 5x5
+      const templatesBySize = {
+        3: [
+          [
+            { r: 0, c: 0 }, { r: 0, c: 1 }, { r: 1, c: 0 }, { r: 2, c: 0 },
+            { r: 1, c: 1 }, { r: 0, c: 2 }, { r: 1, c: 2 }, { r: 2, c: 2 }
+          ],
+          [
+            { r: 0, c: 0 }, { r: 1, c: 1 }, { r: 0, c: 2 }, { r: 1, c: 2 },
+            { r: 2, c: 1 }, { r: 1, c: 0 }, { r: 2, c: 0 }, { r: 2, c: 2 }
+          ]
+        ],
+        4: [
+          [
+            { r: 0, c: 0 }, { r: 0, c: 1 }, { r: 1, c: 1 }, { r: 0, c: 2 },
+            { r: 1, c: 2 }, { r: 2, c: 1 }, { r: 3, c: 2 }, { r: 3, c: 3 }
+          ],
+          [
+            { r: 0, c: 0 }, { r: 1, c: 1 }, { r: 0, c: 2 }, { r: 1, c: 3 },
+            { r: 2, c: 2 }, { r: 2, c: 1 }, { r: 3, c: 2 }, { r: 3, c: 3 }
+          ],
+          [
+            { r: 1, c: 0 }, { r: 0, c: 1 }, { r: 1, c: 2 }, { r: 0, c: 3 },
+            { r: 1, c: 3 }, { r: 2, c: 2 }, { r: 3, c: 2 }, { r: 3, c: 3 }
+          ],
+          [
+            { r: 0, c: 0 }, { r: 1, c: 0 }, { r: 1, c: 1 }, { r: 0, c: 2 },
+            { r: 1, c: 2 }, { r: 2, c: 3 }, { r: 3, c: 2 }, { r: 3, c: 3 }
+          ]
+        ],
+        5: [
+          [
+            { r: 0, c: 0 }, { r: 1, c: 1 }, { r: 0, c: 2 }, { r: 1, c: 3 },
+            { r: 2, c: 2 }, { r: 3, c: 3 }, { r: 4, c: 3 }, { r: 4, c: 4 }
+          ],
+          [
+            { r: 0, c: 0 }, { r: 0, c: 1 }, { r: 1, c: 2 }, { r: 2, c: 1 },
+            { r: 3, c: 2 }, { r: 2, c: 3 }, { r: 3, c: 4 }, { r: 4, c: 4 }
+          ]
+        ]
+      };
+      const templates = templatesBySize[ROWS] || templatesBySize[4];
+      const gridEl = document.getElementById('mazeGrid');
+      if (gridEl) {
+        gridEl.classList.remove('grid-cols-3', 'grid-cols-4', 'grid-cols-5');
+        gridEl.classList.add(ROWS === 3 ? 'grid-cols-3' : ROWS === 5 ? 'grid-cols-5' : 'grid-cols-4');
+      }
+      const boardTitleEl = document.getElementById('boardTitle');
+      if (boardTitleEl) boardTitleEl.textContent = `Bản đồ Mê cung ${ROWS}×${COLS}`;
+
+      const path = templates[Math.floor(Math.random() * templates.length)];
+      const usedDiagSquares = new Set();
+      const edges = []; // { id, from, to, labelLatex, kind: 'path'|'trap'|'decoy', stepIndex, optKey }
+      const edgeSet = new Set();
+
+      const topic = topics[topicIdx];
+      const qs = topic.questions;
+
+      // 1. Add the 7 solution path edges
+      for (let i = 0; i < 7; i++) {
+        const a = path[i];
+        const b = path[i + 1];
+        const sq = getSubSquareDiagKey(a, b);
+        if (sq) usedDiagSquares.add(sq);
+        const ek = edgeKey(a, b);
+        edgeSet.add(ek);
+
+        const q = qs[i];
+        const ribbonLabel = q.type === 'mcq' ? q.correct
+          : q.type === 'tf' ? 'Khóa Đ/S'
+          : `Đáp số: ${q.answer}`;
+
+        edges.push({
+          id: `edge-path-${i}`,
+          ek,
+          from: a,
+          to: b,
+          labelLatex: ribbonLabel,
+          isPlainText: q.type !== 'mcq',
+          kind: 'path',
+          stepIndex: i,
+          optKey: 'opt-correct'
+        });
+      }
+
+      // 2. For each MCQ step (0..4), attach up to 3 non-crossing distractor ribbons to adjacent cells
+      const allDirs = [
+        { dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 },
+        { dr: -1, dc: -1 }, { dr: -1, dc: 1 }, { dr: 1, dc: -1 }, { dr: 1, dc: 1 }
+      ];
+
+      const stepTrapRibbons = [[], [], [], [], []];
+
+      for (let i = 0; i < 5; i++) {
+        const cur = path[i];
+        const prev = i > 0 ? path[i - 1] : null;
+        const next = path[i + 1];
+        const finish = path[7];
+        const q = qs[i];
+        const traps = q.traps || [];
+        let trapIdx = 0;
+
+        // Shuffle directions so distractor placement varies
+        const dirs = allDirs.slice().sort(() => Math.random() - 0.5);
+        for (const d of dirs) {
+          if (trapIdx >= traps.length || trapIdx >= 3) break;
+          const nr = cur.r + d.dr;
+          const nc = cur.c + d.dc;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+          if (prev && nr === prev.r && nc === prev.c) continue;
+          if (nr === next.r && nc === next.c) continue;
+          if (nr === finish.r && nc === finish.c) continue;
+
+          const target = { r: nr, c: nc };
+          const ek = edgeKey(cur, target);
+          if (edgeSet.has(ek)) continue;
+
+          const sq = getSubSquareDiagKey(cur, target);
+          if (sq && usedDiagSquares.has(sq)) continue;
+
+          if (sq) usedDiagSquares.add(sq);
+          edgeSet.add(ek);
+          const optKey = `opt-trap-${trapIdx}`;
+          const edgeObj = {
+            id: `edge-trap-${i}-${trapIdx}`,
+            ek,
+            from: cur,
+            to: target,
+            labelLatex: traps[trapIdx],
+            isPlainText: false,
+            kind: 'trap',
+            stepIndex: i,
+            optKey
+          };
+          edges.push(edgeObj);
+          stepTrapRibbons[i].push(edgeObj);
+          trapIdx += 1;
+        }
+      }
+
+      // 3. Add decorative authentic corridors between decoy cells so the 4x4 board looks full like the reference photo!
+      const decoyPool = topic.decoys || [];
+      let dPoolIdx = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cur = { r, c };
+          const candidates = [
+            { r, c: c + 1 },
+            { r: r + 1, c }
+          ];
+          candidates.forEach(nb => {
+            if (nb.r >= ROWS || nb.c >= COLS) return;
+            const ek = edgeKey(cur, nb);
+            if (edgeSet.has(ek)) return;
+            // Don't connect directly into Finish except from Q7
+            if (nb.r === path[7].r && nb.c === path[7].c) return;
+            if (Math.random() < 0.55) {
+              edgeSet.add(ek);
+              const dItem = decoyPool[dPoolIdx % decoyPool.length] || { ans: '0' };
+              dPoolIdx += 1;
+              edges.push({
+                id: `edge-decoy-${r}-${c}-${nb.r}-${nb.c}`,
+                ek,
+                from: cur,
+                to: nb,
+                labelLatex: dItem.ans,
+                isPlainText: false,
+                kind: 'decoy',
+                stepIndex: -1,
+                optKey: null
+              });
+            }
+          });
+        }
+      }
+
+      // Map decoy math cards to the 8 off-path cells
+      const pathSet = new Set(path.map(p => `${p.r}-${p.c}`));
+      const decoyCellMap = new Map();
+      let dcIdx = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const key = `${r}-${c}`;
+          if (!pathSet.has(key)) {
+            decoyCellMap.set(key, decoyPool[dcIdx % decoyPool.length] || { shortLabel: 'Bài toán', math: 'x + 1 = 0', ans: '-1' });
+            dcIdx += 1;
+          }
+        }
+      }
+
+      return { path, edges, decoyCellMap };
+    }
+
+    // =========================================================================
+    // 3. GAME STATE
+    // =========================================================================
+    const state = {
+      topicIndex: 0,
+      mazePath: [],
+      mazeEdges: [],
+      decoyCellMap: new Map(),
+      stepIndex: 0,
+      score: 0,
+      streak: 0,
+      wrongCount: 0,
+      teamCount: 0, // 0 = Cả lớp, 2 = 2 Đội, 4 = 4 Tổ
+      activeTeam: 0,
+      teamScores: [0, 0, 0, 0],
+      teacherPeek: false,
+      soundEnabled: true,
+      mathScale: 1,
+      timeLeft: 45,
+      timeMax: 45,
+      totalElapsed: 0,
+      timerPaused: false,
+      timerId: null,
+      locked: false,
+      used5050: false,
+      usedDouble: false,
+      doubleActive: false,
+      shuffledOptions: [],
+      hiddenMcqKeys: new Set(),
+      wrongTriedKeys: new Set(),
+      tfSelections: [null, null, null, null],
+      errorLog: []
+    };
+
+    // =========================================================================
+    // 4. WEB AUDIO API SYNTHESIZER
+    // =========================================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!state.soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const freqs = type === 'correct' ? [523.25, 659.25, 783.99]
+        : type === 'wrong' ? [220, 175]
+        : type === 'win' ? [523.25, 659.25, 783.99, 1046.5]
+        : [880];
+      freqs.forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type === 'wrong' ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.08);
+        gain.gain.setValueAtTime(type === 'wrong' ? 0.08 : 0.13, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + (type === 'win' ? 0.42 : 0.22));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + (type === 'win' ? 0.44 : 0.24));
+      });
+    }
+
+    // =========================================================================
+    // 5. MATH & PRETTY FALLBACK RENDERING
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function prettyFallbackMath(tex) {
+      return escapeHtml(
+        String(tex)
+          .replace(/\\dfrac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)')
+          .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2')
+          .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+          .replace(/\\vec\{([^}]+)\}/g, '$1⃗')
+          .replace(/\\mathbb\{R\}/g, 'ℝ')
+          .replace(/\\infty/g, '∞')
+          .replace(/\\le/g, '≤')
+          .replace(/\\ge/g, '≥')
+          .replace(/\\pm/g, '±')
+          .replace(/\\cdot/g, '·')
+          .replace(/\\cup/g, '∪')
+          .replace(/\\pi/g, 'π')
+          .replace(/\\to/g, '→')
+          .replace(/\\text\{([^}]+)\}/g, '$1')
+          .replace(/\\,/g, ' ')
+          .replace(/\\;/g, ' ')
+          .replace(/\^2/g, '²')
+          .replace(/\^3/g, '³')
+          .replace(/\^4/g, '⁴')
+      );
+    }
+
+    function renderMathLatex(tex, displayMode = false) {
+      if (window.katex && typeof window.katex.renderToString === 'function') {
+        try {
+          return window.katex.renderToString(String(tex), { throwOnError: false, displayMode });
+        } catch (e) {
+          return prettyFallbackMath(tex);
+        }
+      }
+      return prettyFallbackMath(tex);
+    }
+
+    function renderInlineMathText(text) {
+      return String(text).split(/(\$[^$]+\$)/g).map(part => {
+        if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+          return renderMathLatex(part.slice(1, -1), false);
+        }
+        return escapeHtml(part);
+      }).join('');
+    }
+
+    function getCellCode(r, c) {
+      return ROW_LABELS[r] + (c + 1);
+    }
+
+    function get8DirArrow(from, to) {
+      const dr = to.r - from.r;
+      const dc = to.c - from.c;
+      if (dr < 0 && dc === 0) return '↑';
+      if (dr > 0 && dc === 0) return '↓';
+      if (dr === 0 && dc < 0) return '←';
+      if (dr === 0 && dc > 0) return '→';
+      if (dr < 0 && dc > 0) return '↗';
+      if (dr > 0 && dc > 0) return '↘';
+      if (dr > 0 && dc < 0) return '↙';
+      if (dr < 0 && dc < 0) return '↖';
+      return '→';
+    }
+
+    function getCurrentActiveEdgesMap() {
+      const map = new Map(); // optKey -> edge
+      if (state.stepIndex >= 7) return map;
+      state.mazeEdges.forEach(e => {
+        if ((e.kind === 'path' || e.kind === 'trap') && e.stepIndex === state.stepIndex && e.optKey) {
+          map.set(e.optKey, e);
+        }
+      });
+      return map;
+    }
+
+    function setSyncHover(optKey, active) {
+      document.querySelectorAll(`[data-sync-opt="${optKey}"]`).forEach(el => {
+        if (el.classList.contains('ribbon-bar')) el.classList.toggle('ribbon-sync-hover', active);
+        else if (el.classList.contains('maze-cell')) el.classList.toggle('cell-sync-hover', active);
+        else el.classList.toggle('btn-sync-hover', active);
+      });
+    }
+
+    function spawnMazeFloatPop(r, c, text, isGood) {
+      const stage = document.getElementById('mazeStage');
+      const layer = document.getElementById('mazeFloatLayer');
+      const cellEl = document.getElementById(`cell-${r}-${c}`);
+      if (!stage || !layer || !cellEl) return;
+      const sRect = stage.getBoundingClientRect();
+      const cRect = cellEl.getBoundingClientRect();
+      const pop = document.createElement('div');
+      pop.className = `maze-float-pop px-2.5 py-1 rounded-full text-xs font-extrabold shadow-lg border-2 border-white ${
+        isGood ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+      }`;
+      pop.style.left = `${cRect.left - sRect.left + cRect.width / 2}px`;
+      pop.style.top = `${cRect.top - sRect.top + 8}px`;
+      pop.textContent = text;
+      layer.appendChild(pop);
+      setTimeout(() => pop.remove(), 1000);
+    }
+
+    function positionExplorerToken(r, c, instant = false) {
+      const stage = document.getElementById('mazeStage');
+      const token = document.getElementById('explorerToken');
+      const cellEl = document.getElementById(`cell-${r}-${c}`);
+      if (!stage || !token || !cellEl) return;
+      const sRect = stage.getBoundingClientRect();
+      const cRect = cellEl.getBoundingClientRect();
+      if (instant) {
+        token.style.transition = 'none';
+      } else {
+        token.style.transition = 'left 0.62s cubic-bezier(0.22, 1, 0.36, 1), top 0.62s cubic-bezier(0.22, 1, 0.36, 1)';
+      }
+      token.classList.remove('hidden');
+      token.style.left = `${cRect.left - sRect.left + cRect.width - 14}px`;
+      token.style.top = `${cRect.top - sRect.top + cRect.height - 14}px`;
+      if (instant) void token.offsetWidth;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+
+    // =========================================================================
+    // 6. COUNTDOWN TIMER PER QUESTION
+    // =========================================================================
+    function setupStepTimer() {
+      if (state.stepIndex >= 7) return;
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+      state.timeMax = q.timeLimit || (q.type === 'short' ? 120 : q.type === 'tf' ? 90 : 60);
+      state.timeLeft = state.timeMax;
+      updateTimerUI();
+    }
+
+    function updateTimerUI() {
+      const disp = document.getElementById('timerDisplay');
+      const pill = document.getElementById('timerPill');
+      const bar = document.getElementById('timerBar');
+      disp.textContent = formatTime(state.timeLeft);
+
+      const pct = state.timeMax > 0 ? Math.max(0, (state.timeLeft / state.timeMax) * 100) : 0;
+      bar.style.width = `${pct}%`;
+
+      pill.classList.remove('bg-slate-100', 'border-slate-200', 'bg-rose-100', 'border-rose-400', 'animate-pulse');
+      bar.classList.remove('from-emerald-500', 'to-teal-500', 'from-amber-400', 'to-orange-500', 'from-rose-500', 'to-red-600');
+
+      if (state.timeLeft <= 10 && state.stepIndex < 7) {
+        pill.classList.add('bg-rose-100', 'border-rose-400', 'animate-pulse');
+        bar.classList.add('from-rose-500', 'to-red-600');
+      } else if (pct <= 35) {
+        pill.classList.add('bg-slate-100', 'border-slate-200');
+        bar.classList.add('from-amber-400', 'to-orange-500');
+      } else {
+        pill.classList.add('bg-slate-100', 'border-slate-200');
+        bar.classList.add('from-emerald-500', 'to-teal-500');
+      }
+    }
+
+    function startTimerLoop() {
+      if (state.timerId) clearInterval(state.timerId);
+      state.timerId = setInterval(() => {
+        if (state.timerPaused || state.stepIndex >= 7 || state.locked) return;
+        state.totalElapsed += 1;
+        if (state.timeLeft > 0) {
+          state.timeLeft -= 1;
+          updateTimerUI();
+          if (state.timeLeft === 0) {
+            playSound('wrong');
+            showToast('Hết giờ câu này! Nhấn +30s nếu cần thêm thời gian.');
+          }
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 7. PREPARE CURRENT STEP
+    // =========================================================================
+    function prepareCurrentStep() {
+      state.wrongTriedKeys = new Set();
+      state.hiddenMcqKeys = new Set();
+      state.tfSelections = [null, null, null, null];
+      state.doubleActive = false;
+
+      if (state.stepIndex >= 7) {
+        state.shuffledOptions = [];
+        return;
+      }
+
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+      setupStepTimer();
+
+      if (q.type === 'mcq') {
+        const opts = [{ key: 'opt-correct', isCorrect: true, latex: q.correct }];
+        (q.traps || []).slice(0, 3).forEach((t, i) => {
+          opts.push({ key: `opt-trap-${i}`, isCorrect: false, latex: t });
+        });
+        for (let i = opts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [opts[i], opts[j]] = [opts[j], opts[i]];
+        }
+        state.shuffledOptions = opts;
+      } else {
+        state.shuffledOptions = [];
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDER ALL UI + 16-CELL YELLOW CARDS + ROTATED RIBBON CORRIDORS
+    // =========================================================================
+    function renderAll() {
+      renderTopStatus();
+      renderMazeGrid();
+      renderQuestionPanel();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      requestAnimationFrame(drawRibbonCorridors);
+    }
+
+    function renderTopStatus() {
+      const done = state.stepIndex >= 7;
+      document.getElementById('progressBadge').textContent = done ? 'Hoàn thành 7/7' : `Chặng ${state.stepIndex + 1} / 7`;
+      document.getElementById('scoreDisplay').textContent = state.score;
+      document.getElementById('streakDisplay').textContent = state.streak;
+      document.getElementById('wrongCountDisplay').textContent = state.wrongCount;
+      document.getElementById('boardTitle').textContent = topics[state.topicIndex].title;
+      updateTimerUI();
+
+      const curQ = state.stepIndex < 7 ? topics[state.topicIndex].questions[state.stepIndex] : null;
+      const btn5050 = document.getElementById('life5050Btn');
+      const can5050 = !state.used5050 && curQ && curQ.type === 'mcq';
+      btn5050.disabled = !can5050;
+      btn5050.classList.toggle('opacity-40', !can5050);
+
+      const btnDouble = document.getElementById('lifeDoubleBtn');
+      const canDouble = !state.usedDouble && state.stepIndex < 7;
+      btnDouble.disabled = !canDouble;
+      btnDouble.classList.toggle('opacity-40', !canDouble);
+
+      const soloWrap = document.getElementById('soloScoreWrap');
+      const teamWrap = document.getElementById('teamScoreWrap');
+      const turnInd = document.getElementById('turnIndicator');
+      const teamModeLabel = document.getElementById('teamModeLabel');
+
+      if (state.teamCount > 0) {
+        soloWrap.classList.add('hidden');
+        teamWrap.classList.remove('hidden');
+        turnInd.classList.remove('hidden');
+        teamModeLabel.textContent = state.teamCount === 2 ? '2 Đội' : '4 Tổ';
+
+        teamWrap.innerHTML = '';
+        for (let t = 0; t < state.teamCount; t++) {
+          const st = TEAM_STYLES[t];
+          const isAct = t === state.activeTeam;
+          const label = state.teamCount === 2 ? (t === 0 ? 'Đội Xanh' : 'Đội Cam') : st.name;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${st.bg} ${st.text} ${isAct ? st.border + ' shadow-sm scale-105' : 'border-transparent opacity-65 hover:opacity-100'}`;
+          btn.innerHTML = `<span>${label}:</span><span>${state.teamScores[t]}</span>`;
+          btn.title = 'Nhấn để chọn lượt cho đội này';
+          btn.addEventListener('click', () => {
+            state.activeTeam = t;
+            renderTopStatus();
+          });
+          teamWrap.appendChild(btn);
+        }
+
+        const actStyle = TEAM_STYLES[state.activeTeam];
+        const actLabel = state.teamCount === 2 ? (state.activeTeam === 0 ? 'Đội Xanh' : 'Đội Cam') : actStyle.name;
+        turnInd.textContent = `Lượt ${actLabel}`;
+        turnInd.className = `px-2.5 py-1 rounded-full text-xs font-extrabold text-white ${actStyle.badge}`;
+      } else {
+        soloWrap.classList.remove('hidden');
+        teamWrap.classList.add('hidden');
+        turnInd.classList.add('hidden');
+        teamModeLabel.textContent = 'Cả lớp';
+      }
+
+      const trail = [];
+      for (let i = 0; i <= Math.min(state.stepIndex, 7); i++) {
+        const pt = state.mazePath[i];
+        if (!pt) continue;
+        trail.push(getCellCode(pt.r, pt.c) + (i === 7 ? ' (VỀ ĐÍCH)' : ''));
+      }
+      document.getElementById('pathTrail').textContent = trail.join(' → ');
+    }
+
+    function renderMazeGrid() {
+      const grid = document.getElementById('mazeGrid');
+      grid.innerHTML = '';
+
+      const pathIndexMap = new Map();
+      state.mazePath.forEach((pt, idx) => pathIndexMap.set(`${pt.r}-${pt.c}`, idx));
+
+      const curQ = state.stepIndex < 7 ? topics[state.topicIndex].questions[state.stepIndex] : null;
+      const activeTargetMap = new Map(); // "r-c" -> { edge, opt, letter }
+      if (curQ && curQ.type === 'mcq' && !state.locked) {
+        const letters = ['A', 'B', 'C', 'D'];
+        const activeEdges = getCurrentActiveEdgesMap();
+        state.shuffledOptions.forEach((opt, idx) => {
+          const edge = activeEdges.get(opt.key);
+          if (edge && !state.wrongTriedKeys.has(opt.key) && !state.hiddenMcqKeys.has(opt.key)) {
+            activeTargetMap.set(`${edge.to.r}-${edge.to.c}`, { edge, opt, letter: letters[idx] });
+          }
+        });
+      }
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const coord = `${r}-${c}`;
+          const code = getCellCode(r, c);
+          const pIdx = pathIndexMap.has(coord) ? pathIndexMap.get(coord) : -1;
+          const isCurrent = pIdx === state.stepIndex;
+          const isVisited = pIdx >= 0 && pIdx < state.stepIndex;
+          const isFinish = pIdx === 7;
+          const isStart = pIdx === 0;
+          const qMeta = pIdx >= 0 && pIdx < 7 ? topics[state.topicIndex].questions[pIdx] : null;
+          const decoy = state.decoyCellMap.get(coord);
+
+          const cell = document.createElement('div');
+          cell.id = `cell-${r}-${c}`;
+          let cls = 'maze-cell relative rounded-xl px-3 py-2.5 min-h-[88px] sm:min-h-[104px] flex flex-col items-center justify-center text-center border-2 shadow-sm ';
+
+          if (isFinish && isCurrent) {
+            cls += 'bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-700 text-white shadow-lg cell-current';
+          } else if (isCurrent) {
+            cls += 'bg-blue-600 border-blue-800 text-white shadow-lg cell-current';
+          } else if (isVisited) {
+            cls += 'bg-amber-300 border-emerald-600 text-slate-950 ring-2 ring-emerald-500/40';
+          } else if (isFinish) {
+            cls += 'bg-yellow-300 border-amber-600 text-slate-950';
+          } else {
+            // ALL other cells (both upcoming path cells & decoy cells) look like identical yellow math boxes!
+            cls += 'bg-yellow-200/95 border-amber-500/80 text-slate-900';
+          }
+
+          cell.className = cls;
+
+          // Coordinate tag + Start arrow badge
+          const topBar = document.createElement('div');
+          topBar.className = 'w-full flex items-center justify-between text-[9px] font-extrabold mb-0.5 leading-none';
+          topBar.innerHTML = `
+            <span class="${isCurrent ? 'text-blue-100' : 'text-amber-900/70'}">${code}</span>
+            ${isStart ? `<span class="px-1 py-0.5 rounded bg-emerald-600 text-white text-[8px]">START</span>` : ''}
+            ${isVisited ? `<span class="text-emerald-700 font-black">✓</span>` : ''}
+            ${qMeta && qMeta.type === 'tf' && !isVisited ? `<span class="px-1 py-0.5 rounded bg-purple-600 text-white text-[8px]">Đ/S</span>` : ''}
+            ${qMeta && qMeta.type === 'short' && !isVisited ? `<span class="px-1 py-0.5 rounded bg-orange-600 text-white text-[8px]">TLN</span>` : ''}
+          `;
+          cell.appendChild(topBar);
+
+          if (isFinish) {
+            cell.innerHTML += `
+              <div class="flex flex-col items-center justify-center flex-1">
+                <i data-lucide="flag" class="w-4 h-4 ${isCurrent ? 'text-white' : 'text-emerald-700'} mb-0.5"></i>
+                <span class="text-xs font-black tracking-wide">VỀ ĐÍCH</span>
+              </div>`;
+          } else if (qMeta) {
+            cell.innerHTML += `
+              <div class="flex flex-col items-center justify-center flex-1 w-full">
+                <span class="text-[11px] sm:text-xs font-extrabold leading-tight ${isCurrent ? 'text-blue-100' : 'text-slate-700'}">${escapeHtml(qMeta.shortLabel || ('Câu ' + (pIdx + 1)))}</span>
+                <div class="cell-math text-xs sm:text-sm font-bold leading-snug mt-1 break-words ${isCurrent ? 'text-white' : 'text-slate-950'}">${renderMathLatex(qMeta.math)}</div>
+              </div>`;
+          } else if (decoy) {
+            cell.innerHTML += `
+              <div class="flex flex-col items-center justify-center flex-1 w-full">
+                <span class="text-[11px] sm:text-xs font-extrabold leading-tight text-slate-700">${escapeHtml(decoy.shortLabel)}</span>
+                <div class="cell-math text-xs sm:text-sm font-bold leading-snug mt-1 break-words text-slate-950">${renderMathLatex(decoy.math)}</div>
+              </div>`;
+          }
+
+          if (isCurrent && qMeta && (qMeta.type === 'tf' || qMeta.type === 'short') && !state.locked) {
+            cell.classList.add('cursor-pointer');
+            cell.title = 'Nhấn để mở bảng trả lời câu hỏi này';
+            cell.addEventListener('click', () => openSpecialModal());
+          }
+          const targetInfo = activeTargetMap.get(coord);
+          if (targetInfo && !isCurrent) {
+            cell.classList.add('cell-target-clickable');
+            cell.dataset.syncOpt = targetInfo.opt.key;
+            cell.title = `Nhấn để chọn lối đi tới ô ${code}`;
+            cell.addEventListener('mouseenter', () => setSyncHover(targetInfo.opt.key, true));
+            cell.addEventListener('mouseleave', () => setSyncHover(targetInfo.opt.key, false));
+            cell.addEventListener('click', () => handleMcqChoice(targetInfo.opt));
+          }
+
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function drawRibbonCorridors() {
+      const stage = document.getElementById('mazeStage');
+      const layer = document.getElementById('mazeRibbonsLayer');
+      if (!stage || !layer) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      layer.innerHTML = '';
+
+      function getCenter(r, c) {
+        const el = document.getElementById(`cell-${r}-${c}`);
+        if (!el) return { x: 0, y: 0 };
+        const rect = el.getBoundingClientRect();
+        return {
+          x: rect.left - stageRect.left + rect.width / 2,
+          y: rect.top - stageRect.top + rect.height / 2
+        };
+      }
+
+      const curQ = state.stepIndex < 7 ? topics[state.topicIndex].questions[state.stepIndex] : null;
+
+      state.mazeEdges.forEach(edge => {
+        const p1 = getCenter(edge.from.r, edge.from.c);
+        const p2 = getCenter(edge.to.r, edge.to.c);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) return;
+
+        let angleDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+        // Keep text upright & readable (never upside-down!)
+        if (angleDeg > 90) angleDeg -= 180;
+        if (angleDeg < -90) angleDeg += 180;
+
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+
+        const isSolvedPath = edge.kind === 'path' && edge.stepIndex < state.stepIndex;
+        const isCurrentActiveEdge = (edge.kind === 'path' || edge.kind === 'trap') && edge.stepIndex === state.stepIndex && state.stepIndex < 7;
+        const isCurrentMcqClickable = isCurrentActiveEdge && curQ && curQ.type === 'mcq';
+        const isCurrentSpecialClickable = isCurrentActiveEdge && edge.kind === 'path' && curQ && (curQ.type === 'tf' || curQ.type === 'short');
+        const isWrongTried = isCurrentActiveEdge && edge.optKey && state.wrongTriedKeys.has(edge.optKey);
+        const isHiddenBy5050 = isCurrentActiveEdge && edge.optKey && state.hiddenMcqKeys.has(edge.optKey);
+        const isTeacherPeekPath = state.teacherPeek && edge.kind === 'path' && !isSolvedPath;
+
+        const ribbon = document.createElement(isCurrentMcqClickable || isCurrentSpecialClickable ? 'button' : 'div');
+        if (isCurrentMcqClickable || isCurrentSpecialClickable) ribbon.type = 'button';
+
+        let bgCls = 'bg-white border-slate-400 text-slate-800';
+        let zIdx = 12;
+
+        if (isSolvedPath) {
+          bgCls = 'bg-emerald-600 border-emerald-700 text-white shadow-sm';
+          zIdx = 15;
+        } else if (isTeacherPeekPath) {
+          bgCls = 'bg-emerald-500/90 border-emerald-700 text-white shadow';
+          zIdx = 16;
+        } else if (isWrongTried) {
+          bgCls = 'bg-rose-500 border-rose-700 text-white line-through opacity-85';
+          zIdx = 16;
+        } else if (isHiddenBy5050) {
+          bgCls = 'bg-slate-200 border-slate-300 text-slate-400 opacity-30';
+          zIdx = 11;
+        } else if (isCurrentMcqClickable) {
+          // Active outgoing corridors tuck cleanly behind z-20 cells while staying 100% clickable in the corridor gap!
+          bgCls = 'bg-white border-blue-600 text-slate-950 hover:bg-blue-50 ribbon-active shadow-sm';
+          zIdx = 16;
+        }
+
+        const dirIcon = isCurrentMcqClickable && !isWrongTried && !isHiddenBy5050
+          ? `<span class="text-blue-600 font-black mr-1 shrink-0">${get8DirArrow(edge.from, edge.to)}</span>`
+          : '';
+
+        ribbon.className = `ribbon-bar border-2 px-2.5 text-xs ${bgCls}`;
+        ribbon.style.left = `${midX}px`;
+        ribbon.style.top = `${midY}px`;
+        ribbon.style.width = `${Math.max(52, dist)}px`;
+        ribbon.style.height = isCurrentMcqClickable ? '32px' : '26px';
+        ribbon.style.zIndex = String(zIdx);
+        ribbon.style.setProperty('--rot', `${angleDeg.toFixed(1)}deg`);
+        ribbon.style.transform = `translate(-50%, -50%) rotate(${angleDeg.toFixed(1)}deg)`;
+        ribbon.style.pointerEvents = ((isCurrentMcqClickable && !isWrongTried && !isHiddenBy5050) || isCurrentSpecialClickable) && !state.locked ? 'auto' : 'none';
+
+        const hideShortAns = edge.kind === 'path' && edge.stepIndex === 6 && !isSolvedPath && !state.teacherPeek;
+        ribbon.innerHTML = hideShortAns
+          ? '<span>Cổng TLN</span>'
+          : edge.isPlainText
+            ? `<span>${escapeHtml(edge.labelLatex)}</span>`
+            : `${dirIcon}<span>${renderMathLatex(edge.labelLatex)}</span>`;
+
+        if (isCurrentMcqClickable && !isWrongTried && !isHiddenBy5050 && edge.optKey) {
+          ribbon.dataset.syncOpt = edge.optKey;
+          ribbon.addEventListener('mouseenter', () => setSyncHover(edge.optKey, true));
+          ribbon.addEventListener('mouseleave', () => setSyncHover(edge.optKey, false));
+          ribbon.addEventListener('click', () => {
+            const matchedOpt = state.shuffledOptions.find(o => o.key === edge.optKey);
+            if (matchedOpt) handleMcqChoice(matchedOpt, ribbon);
+          });
+        }
+
+        if (isCurrentSpecialClickable) {
+          ribbon.classList.add('border-purple-600', 'bg-purple-50', 'text-purple-900', 'ribbon-active');
+          ribbon.addEventListener('click', () => openSpecialModal());
+        }
+
+        layer.appendChild(ribbon);
+      });
+
+      // Position explorer token cleanly on current cell
+      const curPos = state.mazePath[Math.min(state.stepIndex, 7)];
+      if (curPos) positionExplorerToken(curPos.r, curPos.c, true);
+    }
+
+    function openSpecialModal() {
+      const modal = document.getElementById('specialModal');
+      if (!modal || state.stepIndex >= 7) return;
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+      if (q.type !== 'tf' && q.type !== 'short') return;
+      renderSpecialModalContent();
+      modal.classList.remove('hidden');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    function closeSpecialModal() {
+      const modal = document.getElementById('specialModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function renderSpecialModalContent() {
+      if (state.stepIndex >= 7) return;
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+      const badge = document.getElementById('specialBadge');
+      const lvl = document.getElementById('specialLevel');
+      const promptEl = document.getElementById('specialPrompt');
+      const mathEl = document.getElementById('specialMath');
+      const area = document.getElementById('specialAnswerArea');
+      const fb = document.getElementById('specialFeedback');
+
+      lvl.textContent = q.level || 'TH–VD';
+      promptEl.innerHTML = renderInlineMathText(q.prompt);
+      mathEl.innerHTML = renderMathLatex(q.math, true);
+      area.innerHTML = '';
+      fb.classList.add('hidden');
+
+      if (q.type === 'tf') {
+        badge.textContent = 'Phần II • Cửa Khóa Kép (Đúng / Sai 4 ý)';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800';
+
+        const list = document.createElement('div');
+        list.className = 'space-y-2';
+        const labels = ['a)', 'b)', 'c)', 'd)'];
+
+        q.statements.forEach((st, idx) => {
+          const sel = state.tfSelections[idx];
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200';
+          const peekAns = state.teacherPeek
+            ? `<span class="ml-1.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${st.isTrue ? 'Đ' : 'S'}</span>`
+            : '';
+
+          row.innerHTML = `
+            <div class="text-xs sm:text-sm font-medium text-slate-800 leading-snug flex-1">
+              <strong class="text-purple-700 mr-1">${labels[idx]}</strong>${renderInlineMathText(st.text)}${peekAns}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-tf-idx="${idx}" data-tf-val="true" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                sel === true ? 'bg-emerald-600 border-emerald-600 text-white shadow' : 'bg-white border-slate-300 text-slate-600 hover:border-emerald-400'
+              }">Đúng</button>
+              <button type="button" data-tf-idx="${idx}" data-tf-val="false" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                sel === false ? 'bg-rose-600 border-rose-600 text-white shadow' : 'bg-white border-slate-300 text-slate-600 hover:border-rose-400'
+              }">Sai</button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        list.querySelectorAll('button[data-tf-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.locked) return;
+            state.tfSelections[Number(btn.dataset.tfIdx)] = btn.dataset.tfVal === 'true';
+            renderSpecialModalContent();
+          });
+        });
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'button';
+        const allPicked = state.tfSelections.every(v => v !== null);
+        submitBtn.disabled = !allPicked || state.locked;
+        submitBtn.className = `mt-3 w-full py-3 rounded-2xl font-extrabold text-sm transition cursor-pointer ${
+          allPicked ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-md' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+        }`;
+        submitBtn.textContent = allPicked ? 'Chốt đáp án 4 ý & Tô xanh hành lang' : 'Chọn đủ 4 ý Đúng/Sai để mở khóa';
+        submitBtn.addEventListener('click', handleTfSubmit);
+
+        area.appendChild(list);
+        area.appendChild(submitBtn);
+      } else if (q.type === 'short') {
+        badge.textContent = 'Phần III • Cổng Về Đích (Trả lời ngắn)';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'space-y-3';
+        const peekHint = state.teacherPeek
+          ? `<p class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">Đáp số giáo viên: <span class="font-mono">${escapeHtml(q.answer)}</span></p>`
+          : '';
+
+        wrap.innerHTML = `
+          ${peekHint}
+          <div class="flex gap-2">
+            <input id="shortAnswerInput" type="text" placeholder="Nhập đáp số (VD: 4 hoặc 2,5)..." class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none text-lg font-mono font-extrabold text-slate-900 text-center" />
+            <button id="shortSubmitBtn" type="button" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md transition cursor-pointer">Về đích</button>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5" id="numKeypad">
+            ${['0','1','2','3','4','5','6','7','8','9','-',','].map(k => `<button type="button" data-key="${k}" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-mono font-bold text-sm text-slate-800 cursor-pointer">${k}</button>`).join('')}
+          </div>
+        `;
+        area.appendChild(wrap);
+
+        const inp = document.getElementById('shortAnswerInput');
+        document.getElementById('shortSubmitBtn').addEventListener('click', () => handleShortSubmit(inp.value));
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') handleShortSubmit(inp.value);
+        });
+        document.getElementById('numKeypad').querySelectorAll('button[data-key]').forEach(kb => {
+          kb.addEventListener('click', () => {
+            inp.value += kb.dataset.key;
+            inp.focus();
+          });
+        });
+      }
+    }
+
+    function renderQuestionPanel() {
+      const roomTag = document.getElementById('roomTag');
+      const levelBadge = document.getElementById('levelBadge');
+      const doubleBadge = document.getElementById('doubleBadge');
+      const openSpecialBtn = document.getElementById('openSpecialBtn');
+      const openSpecialLabel = document.getElementById('openSpecialLabel');
+
+      doubleBadge.classList.toggle('hidden', !state.doubleActive);
+
+      if (state.stepIndex >= 7) {
+        const fin = state.mazePath[7];
+        roomTag.textContent = `Đã về đích (${getCellCode(fin.r, fin.c)})`;
+        levelBadge.textContent = '7/7';
+        openSpecialBtn.classList.add('hidden');
+        closeSpecialModal();
+        return;
+      }
+
+      const pt = state.mazePath[state.stepIndex];
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+      roomTag.textContent = `Đang ở ô ${getCellCode(pt.r, pt.c)} — Câu ${state.stepIndex + 1}`;
+      levelBadge.textContent = q.level || 'TH';
+
+      if (q.type === 'tf' || q.type === 'short') {
+        openSpecialBtn.classList.remove('hidden');
+        openSpecialBtn.classList.add('inline-flex');
+        openSpecialLabel.textContent = q.type === 'tf' ? 'Mở Cửa Đúng/Sai (4 ý)' : 'Mở Cổng Trả lời ngắn';
+      } else {
+        openSpecialBtn.classList.add('hidden');
+        openSpecialBtn.classList.remove('inline-flex');
+        closeSpecialModal();
+      }
+    }
+
+    function showFeedback(kind, title, htmlBody) {
+      const box = document.getElementById('feedbackBox');
+      const iconEl = document.getElementById('feedbackIcon');
+      const titleEl = document.getElementById('feedbackTitle');
+      const textEl = document.getElementById('feedbackText');
+
+      box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+      if (kind === 'correct') {
+        box.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+        iconEl.innerHTML = '<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>';
+      } else {
+        box.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+        iconEl.innerHTML = '<i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600"></i>';
+      }
+      titleEl.textContent = title;
+      textEl.innerHTML = htmlBody;
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedbackBox').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. ANSWER HANDLERS FOR ALL 3 FORMATS
+    // =========================================================================
+    function recordErrorForCurrentStep() {
+      state.wrongCount += 1;
+      state.streak = 0;
+      const existing = state.errorLog.find(e => e.stepIndex === state.stepIndex);
+      if (existing) existing.wrongAttempts += 1;
+      else state.errorLog.push({ stepIndex: state.stepIndex, wrongAttempts: 1 });
+    }
+
+    function advanceOnCorrect(basePoints) {
+      closeSpecialModal();
+      state.locked = true;
+      playSound('correct');
+      state.streak += 1;
+      const mult = state.doubleActive ? 2 : 1;
+      const gained = (basePoints + Math.max(0, state.streak - 1) * 20) * mult;
+      state.score += gained;
+
+      if (state.teamCount > 0) {
+        state.teamScores[state.activeTeam] += gained;
+        const label = state.teamCount === 2 ? (state.activeTeam === 0 ? 'Đội Xanh' : 'Đội Cam') : TEAM_STYLES[state.activeTeam].name;
+        showFeedback('correct', `Chính xác! ${label} +${gained} điểm`, 'Hành lang đã được tô xanh! Đang tiến sang ô tiếp theo...');
+      } else {
+        showFeedback('correct', `Chính xác! +${gained} điểm`, 'Hành lang đã được tô xanh! Đang tiến sang ô tiếp theo...');
+      }
+
+      const nextPt = state.mazePath[Math.min(state.stepIndex + 1, 7)];
+      if (nextPt) {
+        positionExplorerToken(nextPt.r, nextPt.c, false);
+        spawnMazeFloatPop(nextPt.r, nextPt.c, `+${gained} điểm`, true);
+      }
+
+      setTimeout(() => {
+        state.stepIndex += 1;
+        if (state.teamCount > 0) state.activeTeam = (state.activeTeam + 1) % state.teamCount;
+        state.locked = false;
+
+        if (state.stepIndex >= 7) {
+          renderAll();
+          triggerVictory();
+        } else {
+          hideFeedback();
+          prepareCurrentStep();
+          renderAll();
+          const nextQ = topics[state.topicIndex].questions[state.stepIndex];
+          if (nextQ && (nextQ.type === 'tf' || nextQ.type === 'short')) {
+            setTimeout(() => openSpecialModal(), 350);
+          }
+        }
+      }, 720);
+    }
+
+    function handleMcqChoice(opt, ribbonEl = null) {
+      if (state.locked || state.stepIndex >= 7) return;
+      if (state.wrongTriedKeys.has(opt.key) || state.hiddenMcqKeys.has(opt.key)) return;
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+
+      if (opt.isCorrect) {
+        advanceOnCorrect(100);
+      } else {
+        playSound('wrong');
+        recordErrorForCurrentStep();
+        state.wrongTriedKeys.add(opt.key);
+        if (ribbonEl) {
+          ribbonEl.classList.add('shake-ribbon');
+        }
+        const wrongEdge = getCurrentActiveEdgesMap().get(opt.key);
+        if (wrongEdge) {
+          spawnMazeFloatPop(wrongEdge.to.r, wrongEdge.to.c, 'Ngõ cụt!', false);
+        }
+        showFeedback('wrong', 'Nhánh sai — Ngõ cụt! Hãy kiểm tra lại', `<strong>Gợi ý:</strong> ${renderInlineMathText(q.hint)}`);
+        if (state.teamCount > 0) state.activeTeam = (state.activeTeam + 1) % state.teamCount;
+        renderAll();
+      }
+    }
+
+    function handleTfSubmit() {
+      if (state.locked || state.stepIndex >= 7) return;
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+      let correctCount = 0;
+      const wrongLabels = [];
+      const labels = ['a', 'b', 'c', 'd'];
+
+      q.statements.forEach((st, i) => {
+        if (state.tfSelections[i] === st.isTrue) correctCount += 1;
+        else wrongLabels.push(labels[i]);
+      });
+
+      if (correctCount === 4) {
+        advanceOnCorrect(150);
+      } else {
+        playSound('wrong');
+        recordErrorForCurrentStep();
+        const fb = document.getElementById('specialFeedback');
+        if (fb) {
+          fb.className = 'mt-3 rounded-2xl p-3 text-xs sm:text-sm border bg-rose-50 border-rose-300 text-rose-900';
+          fb.innerHTML = `<strong>Đúng ${correctCount}/4 ý (sai ở ý: ${wrongLabels.join(', ')}).</strong> Gợi ý: ${renderInlineMathText(q.hint)}`;
+        }
+        showFeedback(
+          'wrong',
+          `Đúng ${correctCount}/4 ý (sai ở ý: ${wrongLabels.join(', ')})`,
+          `Gợi ý: ${renderInlineMathText(q.hint)}`
+        );
+        if (state.teamCount > 0) state.activeTeam = (state.activeTeam + 1) % state.teamCount;
+        renderTopStatus();
+      }
+    }
+
+    function handleShortSubmit(rawVal) {
+      if (state.locked || state.stepIndex >= 7) return;
+      const q = topics[state.topicIndex].questions[state.stepIndex];
+      const norm = v => String(v || '').trim().replace(',', '.').replace(/\s+/g, '');
+      const userStr = norm(rawVal);
+      const ansStr = norm(q.answer);
+
+      if (!userStr) {
+        showToast('Hãy nhập đáp số trước khi bấm Về đích!');
+        return;
+      }
+
+      const isMatch = userStr === ansStr || (!isNaN(Number(userStr)) && !isNaN(Number(ansStr)) && Math.abs(Number(userStr) - Number(ansStr)) < 1e-6);
+      if (isMatch) {
+        advanceOnCorrect(200);
+      } else {
+        playSound('wrong');
+        recordErrorForCurrentStep();
+        const fb = document.getElementById('specialFeedback');
+        if (fb) {
+          fb.className = 'mt-3 rounded-2xl p-3 text-xs sm:text-sm border bg-rose-50 border-rose-300 text-rose-900';
+          fb.innerHTML = `<strong>Đáp số "${escapeHtml(rawVal)}" chưa chính xác!</strong> Gợi ý: ${renderInlineMathText(q.hint)}`;
+        }
+        showFeedback('wrong', `Đáp số "${escapeHtml(rawVal)}" chưa chính xác!`, `Gợi ý: ${renderInlineMathText(q.hint)}`);
+        if (state.teamCount > 0) state.activeTeam = (state.activeTeam + 1) % state.teamCount;
+        renderTopStatus();
+      }
+    }
+
+    function triggerVictory() {
+      playSound('win');
+      if (typeof window.confetti === 'function') {
+        window.confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+        setTimeout(() => {
+          window.confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0 } });
+          window.confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 1 } });
+        }, 300);
+      }
+
+      document.getElementById('finalScore').textContent = state.score;
+      document.getElementById('finalTime').textContent = formatTime(state.totalElapsed);
+      document.getElementById('finalWrong').textContent = state.wrongCount;
+
+      const teamSummary = document.getElementById('victoryTeamSummary');
+      if (state.teamCount > 0) {
+        teamSummary.classList.remove('hidden');
+        const activeScores = [];
+        for (let t = 0; t < state.teamCount; t++) {
+          const name = state.teamCount === 2 ? (t === 0 ? 'Đội Xanh' : 'Đội Cam') : TEAM_STYLES[t].name;
+          activeScores.push({ name, score: state.teamScores[t] });
+        }
+        activeScores.sort((a, b) => b.score - a.score);
+        const top = activeScores[0];
+        const ties = activeScores.filter(x => x.score === top.score);
+        const headline = ties.length > 1
+          ? `Đồng hạng nhất: ${ties.map(x => x.name).join(' & ')} (${top.score} điểm)`
+          : `🏆 ${top.name} dẫn đầu với ${top.score} điểm!`;
+        teamSummary.textContent = headline + ' • ' + activeScores.map(x => `${x.name}: ${x.score}`).join(' | ');
+      } else {
+        teamSummary.classList.add('hidden');
+      }
+
+      const analyticsEl = document.getElementById('errorAnalyticsList');
+      if (state.errorLog.length === 0) {
+        analyticsEl.innerHTML = '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">Tuyệt vời! Cả lớp không mắc lỗi nào trong suốt 7 chặng.</div>';
+      } else {
+        analyticsEl.innerHTML = '';
+        state.errorLog.sort((a, b) => b.wrongAttempts - a.wrongAttempts).forEach(item => {
+          const q = topics[state.topicIndex].questions[item.stepIndex];
+          const div = document.createElement('div');
+          div.className = 'p-3 rounded-xl bg-white border border-rose-200';
+          div.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-slate-900">Câu ${item.stepIndex + 1} (${q.level})</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Sai ${item.wrongAttempts} lần</span>
+            </div>
+            <p class="text-slate-600">${renderInlineMathText(q.hint)}</p>
+          `;
+          analyticsEl.appendChild(div);
+        });
+      }
+
+      document.getElementById('victoryModal').classList.remove('hidden');
+    }
+
+    function resetGame(newTopicIdx = state.topicIndex, regenerateMaze = true) {
+      state.topicIndex = newTopicIdx;
+      if (regenerateMaze || state.mazePath.length !== 8) {
+        const graph = generateRibbonMazeGraph(newTopicIdx);
+        state.mazePath = graph.path;
+        state.mazeEdges = graph.edges;
+        state.decoyCellMap = graph.decoyCellMap;
+      }
+      state.stepIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.wrongCount = 0;
+      state.activeTeam = 0;
+      state.teamScores = [0, 0, 0, 0];
+      state.totalElapsed = 0;
+      state.timerPaused = false;
+      state.locked = false;
+      state.used5050 = false;
+      state.usedDouble = false;
+      state.doubleActive = false;
+      state.errorLog = [];
+      document.getElementById('victoryModal').classList.add('hidden');
+      hideFeedback();
+      prepareCurrentStep();
+      renderAll();
+      startTimerLoop();
+    }
+
+    // =========================================================================
+    // 10. INTERACTIVE SCRATCHPAD CANVAS
+    // =========================================================================
+    const scratch = {
+      canvas: null, ctx: null, drawing: false, color: '#0f172a',
+      eraser: false, bgMode: 1, strokes: [], currentStroke: null
+    };
+
+    function initScratchpad() {
+      scratch.canvas = document.getElementById('scratchCanvas');
+      scratch.ctx = scratch.canvas.getContext('2d');
+      function getPos(e) {
+        const rect = scratch.canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      }
+      function startDraw(e) {
+        e.preventDefault();
+        scratch.drawing = true;
+        scratch.currentStroke = { color: scratch.eraser ? '#ffffff' : scratch.color, width: scratch.eraser ? 22 : 3, points: [getPos(e)] };
+        scratch.strokes.push(scratch.currentStroke);
+        redrawScratchpad();
+      }
+      function moveDraw(e) {
+        if (!scratch.drawing || !scratch.currentStroke) return;
+        e.preventDefault();
+        scratch.currentStroke.points.push(getPos(e));
+        redrawScratchpad();
+      }
+      function endDraw() { scratch.drawing = false; scratch.currentStroke = null; }
+      scratch.canvas.addEventListener('mousedown', startDraw);
+      scratch.canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      scratch.canvas.addEventListener('touchstart', startDraw, { passive: false });
+      scratch.canvas.addEventListener('touchmove', moveDraw, { passive: false });
+      window.addEventListener('touchend', endDraw);
+    }
+
+    function resizeScratchpad() {
+      const container = document.getElementById('scratchContainer');
+      if (!container || !scratch.canvas) return;
+      const rect = container.getBoundingClientRect();
+      scratch.canvas.width = Math.max(300, Math.floor(rect.width));
+      scratch.canvas.height = Math.max(240, Math.floor(rect.height));
+      redrawScratchpad();
+    }
+
+    function redrawScratchpad() {
+      if (!scratch.ctx || !scratch.canvas) return;
+      const ctx = scratch.ctx, w = scratch.canvas.width, h = scratch.canvas.height;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      if (scratch.bgMode === 1 || scratch.bgMode === 2) {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 32) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+        for (let y = 0; y <= h; y += 32) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+        ctx.stroke();
+      }
+      if (scratch.bgMode === 1) {
+        const cx = Math.floor(w / 2), cy = Math.floor(h / 2);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(16, cy); ctx.lineTo(w - 16, cy);
+        ctx.moveTo(cx, 16); ctx.lineTo(cx, h - 16);
+        ctx.stroke();
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.fillText('x', w - 24, cy - 8);
+        ctx.fillText('y', cx + 8, 24);
+        ctx.fillText('O', cx - 16, cy + 16);
+      }
+      scratch.strokes.forEach(s => {
+        if (!s.points.length) return;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(s.points[0].x, s.points[0].y);
+        for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y);
+        ctx.stroke();
+      });
+    }
+
+    // =========================================================================
+    // 11. TEACHER EDITOR + JSON IMPORT / EXPORT
+    // =========================================================================
+    function openEditor() {
+      const list = document.getElementById('editorList');
+      const qs = topics[state.topicIndex].questions;
+      list.innerHTML = '';
+
+      qs.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5';
+        const typeLabel = q.type === 'mcq' ? 'Phần I: Trắc nghiệm (Hành lang)'
+          : q.type === 'tf' ? 'Phần II: Đúng/Sai 4 ý'
+          : 'Phần III: Trả lời ngắn';
+
+        let bodyFields = '';
+        if (q.type === 'mcq') {
+          bodyFields = `
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-700 mb-1">Đáp án đúng</label>
+                <input type="text" data-q="${idx}" data-field="correct" value="${escapeHtml(q.correct)}" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-mono bg-emerald-50/40" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-rose-700 mb-1">Nhiễu 1</label>
+                <input type="text" data-q="${idx}" data-field="trap0" value="${escapeHtml(q.traps[0] || '')}" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 text-xs font-mono bg-rose-50/40" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-rose-700 mb-1">Nhiễu 2</label>
+                <input type="text" data-q="${idx}" data-field="trap1" value="${escapeHtml(q.traps[1] || '')}" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 text-xs font-mono bg-rose-50/40" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-rose-700 mb-1">Nhiễu 3</label>
+                <input type="text" data-q="${idx}" data-field="trap2" value="${escapeHtml(q.traps[2] || '')}" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 text-xs font-mono bg-rose-50/40" />
+              </div>
+            </div>`;
+        } else if (q.type === 'tf') {
+          bodyFields = `<div class="space-y-2">` + q.statements.map((st, sIdx) => `
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-purple-700 w-5">${['a','b','c','d'][sIdx]})</span>
+              <input type="text" data-q="${idx}" data-field="stText${sIdx}" value="${escapeHtml(st.text)}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+              <select data-q="${idx}" data-field="stBool${sIdx}" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                <option value="true" ${st.isTrue ? 'selected' : ''}>Đúng</option>
+                <option value="false" ${!st.isTrue ? 'selected' : ''}>Sai</option>
+              </select>
+            </div>`).join('') + `</div>`;
+        } else {
+          bodyFields = `
+            <div>
+              <label class="block text-[11px] font-bold text-amber-700 mb-1">Đáp số chính xác</label>
+              <input type="text" data-q="${idx}" data-field="answer" value="${escapeHtml(q.answer)}" class="w-full sm:w-48 px-3 py-1.5 rounded-lg border border-amber-300 text-sm font-mono font-bold bg-amber-50/40" />
+            </div>`;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-blue-700">Câu ${idx + 1} • ${typeLabel}</span>
+            <span class="text-[11px] font-semibold text-slate-500">Mức độ: ${q.level} • ${q.timeLimit}s</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lời dẫn</label>
+              <input type="text" data-q="${idx}" data-field="prompt" value="${escapeHtml(q.prompt)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Biểu thức LaTeX</label>
+              <input type="text" data-q="${idx}" data-field="math" value="${escapeHtml(q.math)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white" />
+              <div class="mt-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 min-h-[26px] flex items-center" data-preview="${idx}"></div>
+            </div>
+          </div>
+          ${bodyFields}
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Gợi ý sửa lỗi</label>
+            <input type="text" data-q="${idx}" data-field="hint" value="${escapeHtml(q.hint)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          </div>
+        `;
+        list.appendChild(card);
+        const mathInput = card.querySelector(`input[data-q="${idx}"][data-field="math"]`);
+        const previewEl = card.querySelector(`[data-preview="${idx}"]`);
+        const updatePrev = () => {
+          if (!previewEl) return;
+          try {
+            katex.render(mathInput.value.trim() || '\\text{(Trống)}', previewEl, { throwOnError: false });
+          } catch {
+            previewEl.textContent = mathInput.value;
+          }
+        };
+        if (mathInput && previewEl) {
+          updatePrev();
+          mathInput.addEventListener('input', updatePrev);
+        }
+      });
+
+      document.getElementById('editorModal').classList.remove('hidden');
+    }
+
+    function saveEditorChanges() {
+      const fields = document.querySelectorAll('#editorList input, #editorList select');
+      const qs = topics[state.topicIndex].questions;
+
+      fields.forEach(el => {
+        const idx = Number(el.dataset.q);
+        const f = el.dataset.field;
+        const val = el.value.trim();
+        if (!val && !f.startsWith('stBool')) return;
+        if (f === 'trap0') qs[idx].traps[0] = val;
+        else if (f === 'trap1') qs[idx].traps[1] = val;
+        else if (f === 'trap2') qs[idx].traps[2] = val;
+        else if (f.startsWith('stText')) qs[idx].statements[Number(f.slice(6))].text = val;
+        else if (f.startsWith('stBool')) qs[idx].statements[Number(f.slice(6))].isTrue = val === 'true';
+        else qs[idx][f] = val;
+      });
+
+      persistTopics();
+      document.getElementById('editorModal').classList.add('hidden');
+      showToast('Đã lưu bộ đề & cập nhật hành lang mê cung!');
+      resetGame(state.topicIndex, true);
+    }
+
+    function exportTopicJson() {
+      const dataStr = JSON.stringify(topics[state.topicIndex], null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `me_cung_toan_thpt_chuyen_de_${state.topicIndex + 1}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất tệp đề JSON thành công!');
+    }
+
+    function handleImportJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && Array.isArray(parsed.questions) && parsed.questions.length === 7) {
+            if (!parsed.decoys) parsed.decoys = DEFAULT_TOPICS[state.topicIndex].decoys;
+            topics[state.topicIndex] = parsed;
+            const optEl = document.querySelector(`#topicSelect option[value="${state.topicIndex}"]`);
+            if (optEl && parsed.title) optEl.textContent = parsed.title;
+            persistTopics();
+            openEditor();
+            showToast('Đã nhập bộ đề JSON mới thành công!');
+          } else {
+            showToast('File JSON chưa đúng cấu trúc 7 câu hỏi của Mê cung THPT.');
+          }
+        } catch (err) {
+          showToast('Lỗi đọc tệp JSON. Vui lòng kiểm tra định dạng tệp.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastBanner');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================================
+    // 12. EVENT LISTENERS & BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('load', () => {
+      initScratchpad();
+
+      document.getElementById('topicSelect').addEventListener('change', (e) => {
+        resetGame(Number(e.target.value), true);
+      });
+
+      document.getElementById('teamModeBtn').addEventListener('click', () => {
+        state.teamCount = state.teamCount === 0 ? 2 : state.teamCount === 2 ? 4 : 0;
+        const msg = state.teamCount === 0 ? 'Chế độ Cả lớp' : state.teamCount === 2 ? 'Chế độ 2 Đội (Xanh vs Cam)' : 'Chế độ Thi đấu 4 Tổ';
+        showToast(`Đã chuyển sang: ${msg}`);
+        resetGame(state.topicIndex, false);
+      });
+
+      document.getElementById('newMazeBtn').addEventListener('click', () => {
+        showToast('Đã sinh bản đồ hành lang chéo mới!');
+        resetGame(state.topicIndex, true);
+      });
+
+      document.getElementById('teacherPeekBtn').addEventListener('click', () => {
+        state.teacherPeek = !state.teacherPeek;
+        const btn = document.getElementById('teacherPeekBtn');
+        btn.classList.toggle('bg-emerald-600', state.teacherPeek);
+        btn.classList.toggle('bg-slate-800', !state.teacherPeek);
+        renderAll();
+      });
+
+      document.getElementById('printBtn').addEventListener('click', () => {
+        showToast(state.teacherPeek ? 'Đang mở bản in A4 (Bản Giáo viên có đáp án)...' : 'Đang mở bản in A4 (Bản Học sinh)...');
+        setTimeout(() => {
+          try { window.print(); } catch (e) { showToast('Trình duyệt không hỗ trợ lệnh in trực tiếp trong khung xem trước.'); }
+        }, 250);
+      });
+
+      document.getElementById('life5050Btn').addEventListener('click', () => {
+        if (state.used5050 || state.stepIndex >= 7) return;
+        const q = topics[state.topicIndex].questions[state.stepIndex];
+        if (q.type !== 'mcq') return;
+        const activeEdges = getCurrentActiveEdgesMap();
+        const visibleWrongEdges = Array.from(activeEdges.values()).filter(
+          e => e.kind === 'trap' && !state.wrongTriedKeys.has(e.optKey) && !state.hiddenMcqKeys.has(e.optKey)
+        );
+        const hideCount = visibleWrongEdges.length >= 2 ? Math.min(2, visibleWrongEdges.length) : visibleWrongEdges.length;
+        visibleWrongEdges.slice(0, hideCount).forEach(e => state.hiddenMcqKeys.add(e.optKey));
+        state.used5050 = true;
+        playSound('tick');
+        showToast('Đã dùng 50/50 — ẩn bớt 2 hành lang sai!');
+        renderAll();
+      });
+
+      document.getElementById('lifeDoubleBtn').addEventListener('click', () => {
+        if (state.usedDouble || state.stepIndex >= 7) return;
+        state.usedDouble = true;
+        state.doubleActive = true;
+        playSound('tick');
+        showToast('Kích hoạt ×2 Điểm cho chặng hiện tại!');
+        renderAll();
+      });
+
+      document.getElementById('addTimeBtn').addEventListener('click', () => {
+        if (state.stepIndex >= 7) return;
+        state.timeLeft += 30;
+        state.timeMax = Math.max(state.timeMax, state.timeLeft);
+        updateTimerUI();
+        showToast('Đã cộng thêm 30 giây!');
+      });
+
+      document.getElementById('fontIncBtn').addEventListener('click', () => {
+        state.mathScale = Math.min(1.4, Number((state.mathScale + 0.1).toFixed(2)));
+        document.documentElement.style.setProperty('--math-scale', String(state.mathScale));
+      });
+      document.getElementById('fontDecBtn').addEventListener('click', () => {
+        state.mathScale = Math.max(0.8, Number((state.mathScale - 0.1).toFixed(2)));
+        document.documentElement.style.setProperty('--math-scale', String(state.mathScale));
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        const btn = document.getElementById('soundToggleBtn');
+        btn.innerHTML = state.soundEnabled
+          ? '<i data-lucide="volume-2" class="w-4 h-4 text-slate-200"></i>'
+          : '<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>';
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+      });
+
+      document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        try {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+          else document.exitFullscreen();
+        } catch (e) {
+          showToast('Trình duyệt hiện tại không hỗ trợ bật toàn màn hình tự động.');
+        }
+      });
+
+      document.getElementById('pauseTimerBtn').addEventListener('click', () => {
+        state.timerPaused = !state.timerPaused;
+        const btn = document.getElementById('pauseTimerBtn');
+        btn.innerHTML = state.timerPaused
+          ? '<i data-lucide="play" class="w-3.5 h-3.5 text-emerald-600"></i>'
+          : '<i data-lucide="pause" class="w-3.5 h-3.5"></i>';
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => resetGame(state.topicIndex, false));
+      document.getElementById('replayVictoryBtn').addEventListener('click', () => resetGame(state.topicIndex, true));
+      document.getElementById('nextTopicVictoryBtn').addEventListener('click', () => {
+        const nextIdx = (state.topicIndex + 1) % topics.length;
+        document.getElementById('topicSelect').value = String(nextIdx);
+        resetGame(nextIdx, true);
+      });
+
+      // Scratchpad
+      document.getElementById('scratchpadBtn').addEventListener('click', () => {
+        document.getElementById('scratchpadModal').classList.remove('hidden');
+        requestAnimationFrame(resizeScratchpad);
+      });
+      document.getElementById('closeScratchpadBtn').addEventListener('click', () => {
+        document.getElementById('scratchpadModal').classList.add('hidden');
+      });
+      document.querySelectorAll('.pen-color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          scratch.eraser = false;
+          scratch.color = btn.dataset.penColor;
+          document.querySelectorAll('.pen-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white'));
+          btn.classList.add('ring-2', 'ring-white');
+        });
+      });
+      document.getElementById('penEraserBtn').addEventListener('click', () => {
+        scratch.eraser = !scratch.eraser;
+        document.getElementById('penEraserBtn').classList.toggle('bg-blue-600', scratch.eraser);
+      });
+      document.getElementById('gridBgBtn').addEventListener('click', () => {
+        scratch.bgMode = (scratch.bgMode + 1) % 3;
+        const names = ['Nền: Trắng', 'Nền: Lưới Oxy', 'Nền: Ô vuông'];
+        document.getElementById('gridBgBtn').textContent = names[scratch.bgMode];
+        redrawScratchpad();
+      });
+      document.getElementById('undoCanvasBtn').addEventListener('click', () => {
+        scratch.strokes.pop();
+        redrawScratchpad();
+      });
+      document.getElementById('clearCanvasBtn').addEventListener('click', () => {
+        scratch.strokes = [];
+        redrawScratchpad();
+      });
+
+      // Editor & JSON
+      document.getElementById('editQuizBtn').addEventListener('click', openEditor);
+      document.getElementById('closeEditorBtn').addEventListener('click', () => {
+        document.getElementById('editorModal').classList.add('hidden');
+      });
+      document.getElementById('cancelEditorBtn').addEventListener('click', () => {
+        document.getElementById('editorModal').classList.add('hidden');
+      });
+      document.getElementById('saveEditorBtn').addEventListener('click', saveEditorChanges);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportTopicJson);
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        handleImportJson(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      // Word (.docx) & PDF Smart Importer (Chuẩn đề THPT 2025)
+      async function handleImportDocFile(file) {
+        if (!file) return;
+        showToast('Đang đọc và phân tích đề từ ' + file.name + '...');
+        try {
+          let rawText = '';
+          const ext = file.name.toLowerCase();
+          if (ext.endsWith('.docx')) {
+            if (typeof mammoth === 'undefined') throw new Error('Chưa tải được thư viện đọc Word (cần kết nối mạng).');
+            const arrayBuffer = await file.arrayBuffer();
+            const res = await mammoth.extractRawText({ arrayBuffer });
+            rawText = res.value || '';
+          } else if (ext.endsWith('.pdf')) {
+            if (typeof pdfjsLib === 'undefined') throw new Error('Chưa tải được thư viện đọc PDF (cần kết nối mạng).');
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            for (let p = 1; p <= pdf.numPages; p++) {
+              const page = await pdf.getPage(p);
+              const content = await page.getTextContent();
+              rawText += content.items.map(it => it.str).join(' ') + '\n';
+            }
+          } else {
+            throw new Error('Chỉ hỗ trợ file .docx hoặc .pdf');
+          }
+
+          const blocks = rawText.split(/(?=Câu\s+\d+\s*[\.\:])/gi).map(b => b.trim()).filter(b => /^Câu\s+\d+/i.test(b));
+          if (!blocks.length) {
+            showToast('Không tìm thấy cấu trúc "Câu 1.", "Câu 2." trong file!');
+            return;
+          }
+
+          const currentQs = topics[state.topicIndex].questions;
+          let importedCount = 0;
+
+          blocks.slice(0, 7).forEach((block, i) => {
+            if (!currentQs[i]) return;
+            const cleanBlock = block.replace(/^Câu\s+\d+\s*[\.\:]\s*/i, '').trim();
+            const ansMatch = cleanBlock.match(/(?:Đáp\s*án|Chọn|Đáp\s*số)\s*[\:\-]?\s*([A-D]|-?\d+(?:[\.,]\d+)?)/i);
+            const hintMatch = cleanBlock.match(/(?:Lời\s*giải|Hướng\s*dẫn)\s*[\:\-]\s*([\s\S]+)$/i);
+            const bodyOnly = cleanBlock.replace(/(?:Lời\s*giải|Hướng\s*dẫn)[\s\S]*$/i, '').replace(/(?:Đáp\s*án|Chọn|Đáp\s*số)\s*[\:\-]?.*$/im, '').trim();
+
+            if (currentQs[i].type === 'mcq') {
+              const optMatch = bodyOnly.match(/([\s\S]*?)\bA[\.\)]\s*([\s\S]*?)\bB[\.\)]\s*([\s\S]*?)\bC[\.\)]\s*([\s\S]*?)\bD[\.\)]\s*([\s\S]*)/);
+              if (optMatch) {
+                const promptText = optMatch[1].trim();
+                const opts = [optMatch[2].trim(), optMatch[3].trim(), optMatch[4].trim(), optMatch[5].trim()];
+                let correctIdx = 0;
+                if (ansMatch && /^[A-D]$/i.test(ansMatch[1])) {
+                  correctIdx = ansMatch[1].toUpperCase().charCodeAt(0) - 65;
+                }
+                currentQs[i].prompt = promptText.slice(0, 140);
+                const mathInPrompt = promptText.match(/\$([^$]+)\$/);
+                currentQs[i].math = mathInPrompt ? mathInPrompt[1].trim() : promptText.slice(0, 80);
+                currentQs[i].correct = opts[correctIdx].replace(/^\$|\$$/g, '').trim();
+                currentQs[i].traps = opts.filter((_, k) => k !== correctIdx).map(o => o.replace(/^\$|\$$/g, '').trim());
+                if (hintMatch) currentQs[i].hint = hintMatch[1].trim().slice(0, 220);
+                importedCount++;
+              }
+            } else if (currentQs[i].type === 'tf') {
+              const stMatches = [...bodyOnly.matchAll(/\b([a-d])\)\s*([^\n]+)/gi)];
+              if (stMatches.length >= 2) {
+                const promptPart = bodyOnly.split(/\ba\)/i)[0].trim();
+                currentQs[i].prompt = promptPart.slice(0, 140);
+                const mathInPrompt = promptPart.match(/\$([^$]+)\$/);
+                if (mathInPrompt) currentQs[i].math = mathInPrompt[1].trim();
+                stMatches.slice(0, 4).forEach((m, sIdx) => {
+                  const txt = m[2].trim();
+                  currentQs[i].statements[sIdx].text = txt.replace(/\((?:Đ|S|Đúng|Sai)\)/gi, '').trim();
+                  if (/\((?:S|Sai)\)/i.test(txt)) currentQs[i].statements[sIdx].isTrue = false;
+                  else if (/\((?:Đ|Đúng)\)/i.test(txt)) currentQs[i].statements[sIdx].isTrue = true;
+                });
+                if (hintMatch) currentQs[i].hint = hintMatch[1].trim().slice(0, 220);
+                importedCount++;
+              }
+            } else {
+              currentQs[i].prompt = bodyOnly.slice(0, 160);
+              const mathInPrompt = bodyOnly.match(/\$([^$]+)\$/);
+              if (mathInPrompt) currentQs[i].math = mathInPrompt[1].trim();
+              if (ansMatch) currentQs[i].answer = ansMatch[1].trim();
+              if (hintMatch) currentQs[i].hint = hintMatch[1].trim().slice(0, 220);
+              importedCount++;
+            }
+          });
+
+          persistTopics();
+          openEditor();
+          showToast(`Đã nạp ${importedCount} câu từ ${file.name}! Thầy kiểm tra lại trên Form rồi bấm Lưu.`);
+        } catch (err) {
+          showToast('Lỗi đọc file: ' + (err.message || err));
+        }
+      }
+
+      document.getElementById('importDocInput').addEventListener('change', (e) => {
+        handleImportDocFile(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      // Maze Size Selector (3x3 / 4x4 / 5x5)
+      document.getElementById('mazeSizeSelect').addEventListener('change', (e) => {
+        const size = Number(e.target.value);
+        ROWS = size;
+        COLS = size;
+        resetGame(state.topicIndex, true);
+        showToast(`Đã chuyển sang Bản đồ Mê cung ${size}×${size}!`);
+      });
+
+      // Sync Team Scores to Main Hub (index.html)
+      document.getElementById('syncHubBtn').addEventListener('click', () => {
+        try {
+          const raw = localStorage.getItem(HUB_STORAGE_KEY);
+          const hub = raw ? JSON.parse(raw) : { teams: TEAM_STYLES.map(t => ({ name: t.name, score: 0 })) };
+          if (!Array.isArray(hub.teams) || !hub.teams.length) {
+            hub.teams = TEAM_STYLES.map(t => ({ name: t.name, score: 0 }));
+          }
+          if (state.teamMode > 0 && Array.isArray(state.teamScores)) {
+            state.teamScores.forEach((sc, idx) => {
+              if (hub.teams[idx]) hub.teams[idx].score += sc;
+            });
+            localStorage.setItem(HUB_STORAGE_KEY, JSON.stringify(hub));
+            showToast('🏆 Đã cộng dồn điểm các Tổ về Bảng điểm Cổng chính!');
+          } else {
+            hub.teams[0].score += state.score;
+            localStorage.setItem(HUB_STORAGE_KEY, JSON.stringify(hub));
+            showToast(`🏆 Đã đồng bộ ${state.score} điểm về Cổng chính!`);
+          }
+        } catch {
+          showToast('Không thể đồng bộ điểm lúc này.');
+        }
+      });
+      document.getElementById('restoreDefaultBtn').addEventListener('click', () => {
+        topics[state.topicIndex] = JSON.parse(JSON.stringify(DEFAULT_TOPICS[state.topicIndex]));
+        persistTopics();
+        openEditor();
+        showToast('Đã khôi phục bộ đề gốc của chuyên đề này.');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (!document.getElementById('editorModal').classList.contains('hidden')) return;
+        if (!document.getElementById('scratchpadModal').classList.contains('hidden')) return;
+        if (['1', '2', '3', '4'].includes(e.key)) {
+          const curQ = state.stepIndex < 7 ? topics[state.topicIndex].questions[state.stepIndex] : null;
+          if (curQ && curQ.type === 'mcq') {
+            const idx = Number(e.key) - 1;
+            if (state.shuffledOptions[idx]) handleMcqChoice(state.shuffledOptions[idx]);
+          }
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        requestAnimationFrame(drawRibbonCorridors);
+        if (!document.getElementById('scratchpadModal').classList.contains('hidden')) {
+          requestAnimationFrame(resizeScratchpad);
+        }
+      });
+
+      document.getElementById('openSpecialBtn').addEventListener('click', openSpecialModal);
+      document.getElementById('closeSpecialBtn').addEventListener('click', closeSpecialModal);
+
+      // Iframe-safe Back link & Student Mode (?mode=student)
+      const isStudent = new URLSearchParams(location.search).get('mode') === 'student';
+      const hubBack = document.getElementById('hubBackLink');
+      if (hubBack) {
+        if (isStudent) hubBack.href = '../index.html?mode=student';
+        hubBack.addEventListener('click', (e) => {
+          if (window.self !== window.top) { e.preventDefault(); window.parent.postMessage({ type: 'PHUC_HUB_CLOSE' }, '*'); }
+        });
+      }
+      if (isStudent) {
+        ['teacherPeekBtn', 'editQuizBtn', 'syncHubBtn'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'none';
+        });
+      }
+
+      resetGame(0, true);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phòng Thi Đua Trực Tuyến (Mã PIN) — GV. Phúc</title>
+  <link rel="stylesheet" href="../vendor/vn-ui-polish.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="../vendor/qrcode.min.js" defer></script>
+  <script src="../vendor/supabase-cloud.js" defer></script>
+  <script src="de-toan12-hk1.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f4f7fb; color: #0f172a; min-height: 100vh; padding: 18px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 22px; box-shadow: 0 10px 26px -10px rgba(15,23,42,.12); margin-bottom: 16px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pin-box { font-size: 38px; font-weight: 800; letter-spacing: 6px; color: #2563eb; background: #eff6ff; border: 2px dashed #93c5fd; border-radius: 14px; padding: 10px 22px; display: inline-block; }
+    .btn { padding: 10px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .opt-btn { width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px; border: 2px solid #e2e8f0; background: #fff; font-weight: 700; font-size: 15px; cursor: pointer; transition: all .15s; }
+    .opt-btn:hover { border-color: #2563eb; background: #eff6ff; }
+    .opt-btn.correct { border-color: #16a34a; background: #dcfce7; color: #166534; }
+    .opt-btn.wrong { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+    .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin-top: 8px; font-weight: 700; }
+    .hidden { display: none !important; }
+    @media (max-width: 680px) { .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 style="font-size:22px;font-weight:800">Phòng Thi Đua Trực Tuyến (Mã PIN)</h1>
+        <p style="font-size:13px;color:#475569">GV. Phúc · PTDTNT THPT Bình Thuận — Tự động xáo trộn câu hỏi &amp; đáp án chống gian lận</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="switchHostBtn">👨‍🏫 Chế độ Giáo viên</button>
+        <button class="btn" id="switchStudentBtn">🎓 Chế độ Học sinh</button>
+      </div>
+    </div>
+
+    <!-- HOST VIEW -->
+    <section id="hostView" class="card">
+      <div class="grid2" style="align-items:center">
+        <div>
+          <p style="font-size:13px;font-weight:700;color:#475569;margin-bottom:6px">MÃ PIN PHÒNG THI ĐẤU</p>
+          <div class="pin-box" id="hostPin">000000</div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" id="newPinBtn">🔄 Tạo mã PIN mới</button>
+            <button class="btn btn-success" id="openStudentTabBtn">↗ Mở thử tab Học sinh</button>
+          </div>
+          <div style="margin-top:12px">
+            <label style="font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px">
+              Chọn bộ đề từ Kho Đề Cloud (Supabase):
+            </label>
+            <select id="cloudExamSelect" class="input"></select>
+          </div>
+          <div style="margin-top:12px">
+            <label style="font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px">
+              Firebase Realtime DB URL (tùy chọn để thi qua 4G/Wi-Fi nhiều điện thoại):
+            </label>
+            <input id="firebaseUrlInput" class="input" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div id="hostQrWrap" style="display:inline-block;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:12px"></div>
+          <p style="font-size:12px;color:#64748b;margin-top:6px">Học sinh quét QR để vào thẳng phòng thi</p>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;border-top:1px solid #e2e8f0;padding-top:16px">
+        <div class="top" style="margin-bottom:8px">
+          <h2 style="font-size:17px;font-weight:800">Bảng Xếp Hạng Thời Gian Thực</h2>
+          <button class="btn" id="clearLbBtn">↺ Xóa bảng xếp hạng</button>
+        </div>
+        <div id="leaderboardList"><p style="font-size:13px;color:#64748b">Đang chờ học sinh tham gia...</p></div>
+      </div>
+    </section>
+
+    <!-- STUDENT VIEW -->
+    <section id="studentView" class="card hidden">
+      <div id="joinBox" style="max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
+        <h2 style="font-size:18px;font-weight:800;text-align:center">Tham Gia Phòng Thi Đua</h2>
+        <input id="joinPinInput" class="input" placeholder="Nhập mã PIN 6 số" maxlength="6" />
+        <input id="joinNameInput" class="input" placeholder="Nhập họ tên học sinh (VD: Nguyễn Văn An)" />
+        <button class="btn btn-primary" id="joinBtn" style="padding:12px">🚀 Vào thi ngay</button>
+      </div>
+
+      <div id="quizBox" class="hidden">
+        <div class="top">
+          <span id="studentProgress" style="font-weight:800;color:#2563eb">Câu 1 / 5</span>
+          <span id="studentScore" style="font-weight:800;color:#16a34a">Điểm: 0</span>
+        </div>
+        <h2 id="qText" style="font-size:18px;font-weight:700;margin-bottom:10px;line-height:1.5"></h2>
+        <div id="qVisual" style="margin-bottom:14px"></div>
+        <div id="qOpts" class="grid2"></div>
+      </div>
+
+      <div id="doneBox" class="hidden" style="text-align:center;padding:20px 0">
+        <h2 style="font-size:24px;font-weight:800;color:#16a34a;margin-bottom:8px">🎉 Hoàn thành bài thi!</h2>
+        <p id="finalStudentScore" style="font-size:16px;font-weight:700;margin-bottom:16px"></p>
+        <button class="btn btn-primary" id="retryQuizBtn">Làm lại (Xáo trộn đề mới)</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Đã xóa đề mẫu cứng — tải đề trực tiếp từ Kho Đề Cloud (Supabase)
+    let ACTIVE_QUESTIONS = [];
+    let activeExamId = new URLSearchParams(location.search).get("exam") || "";
+
+    async function loadCloudExamsForLive() {
+      const sel = document.getElementById("cloudExamSelect");
+      const localExams = (window.DE_TOAN12_HK1 || []).map(ex => ({
+        id: ex.id, title: ex.title,
+        questions: ex.mcq.map(q => ({ prompt: q.prompt, visual: q.visual || "", options: q.options, correctIndex: q.correctIndex }))
+      }));
+      let cloudExams = [];
+      if (window.CloudExams && CloudExams.isConfigured()) {
+        try { cloudExams = await CloudExams.listExams(); } catch {}
+      }
+      const exams = [...cloudExams, ...localExams];
+      if (!exams.length) {
+        if (sel) sel.innerHTML = `<option value="">(Chưa có bộ đề nào)</option>`;
+        return;
+      }
+      if (sel) {
+        sel.innerHTML = exams.map(ex => `<option value="${esc(ex.id)}" ${ex.id === activeExamId ? "selected" : ""}>${esc(ex.title)} (${(ex.questions || []).length} câu)</option>`).join("");
+        sel.onchange = () => {
+          activeExamId = sel.value;
+          const chosen = exams.find(e => e.id === activeExamId);
+          ACTIVE_QUESTIONS = (chosen?.questions || []).map(q => ({ q: q.prompt, visual: q.visual || "", opts: q.options, ans: q.options[q.correctIndex] }));
+          renderHostPin();
+        };
+      }
+      const chosen = exams.find(e => e.id === activeExamId) || exams[0];
+      activeExamId = chosen.id;
+      ACTIVE_QUESTIONS = (chosen.questions || []).map(q => ({ q: q.prompt, visual: q.visual || "", opts: q.options, ans: q.options[q.correctIndex] }));
+      renderHostPin();
+    }
+
+    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+    const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("phuc_live_pin_v1") : null;
+
+    const params = new URLSearchParams(location.search);
+    let currentPin = params.get("pin") || String(Math.floor(100000 + Math.random() * 900000));
+    let leaderboard = {};
+
+    const hostView = document.getElementById("hostView");
+    const studentView = document.getElementById("studentView");
+    const fbInput = document.getElementById("firebaseUrlInput");
+    fbInput.value = localStorage.getItem("phuc_live_fb_url") || "";
+    fbInput.addEventListener("input", () => localStorage.setItem("phuc_live_fb_url", fbInput.value.trim()));
+
+    function showHost() { hostView.classList.remove("hidden"); studentView.classList.add("hidden"); renderHostPin(); }
+    function showStudent() { hostView.classList.add("hidden"); studentView.classList.remove("hidden"); document.getElementById("joinPinInput").value = params.get("pin") || currentPin; }
+
+    document.getElementById("switchHostBtn").onclick = showHost;
+    document.getElementById("switchStudentBtn").onclick = showStudent;
+
+    function renderHostPin() {
+      document.getElementById("hostPin").textContent = currentPin;
+      const examParam = activeExamId ? `&exam=${encodeURIComponent(activeExamId)}` : "";
+      const joinUrl = `${location.origin}${location.pathname}?mode=student&pin=${currentPin}${examParam}`;
+      const wrap = document.getElementById("hostQrWrap");
+      wrap.innerHTML = "";
+      if (typeof window.qrcode === "function") {
+        const qr = window.qrcode(0, "M");
+        qr.addData(joinUrl);
+        qr.make();
+        wrap.innerHTML = qr.createImgTag(5, 4);
+      }
+    }
+
+    function renderLeaderboard() {
+      const list = Object.values(leaderboard).sort((a, b) => b.score - a.score);
+      const el = document.getElementById("leaderboardList");
+      if (!list.length) { el.innerHTML = `<p style="font-size:13px;color:#64748b">Đang chờ học sinh tham gia...</p>`; return; }
+      el.innerHTML = list.map((p, i) => `
+        <div class="lb-row">
+          <span>${i === 0 ? "👑" : `#${i + 1}`} ${esc(p.name)}</span>
+          <span style="color:#2563eb">${p.score} điểm</span>
+        </div>
+      `).join("");
+    }
+
+    async function pushScore(pin, name, score) {
+      if (bc) bc.postMessage({ type: "SCORE", pin, name, score });
+      const fb = (fbInput.value || localStorage.getItem("phuc_live_fb_url") || "").replace(/\/$/, "");
+      if (fb) {
+        const safeId = encodeURIComponent(name).replace(/[.#$\[\]]/g, "_");
+        fetch(`${fb}/rooms/${pin}/${safeId}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, score, ts: Date.now() })
+        }).catch(() => {});
+      }
+    }
+
+    if (bc) {
+      bc.onmessage = (e) => {
+        if (e.data?.type === "SCORE" && e.data.pin === currentPin) {
+          leaderboard[e.data.name] = { name: e.data.name, score: e.data.score };
+          renderLeaderboard();
+        }
+      };
+    }
+
+    // Poll Firebase Realtime DB if configured
+    setInterval(async () => {
+      const fb = fbInput.value.trim().replace(/\/$/, "");
+      if (!fb || hostView.classList.contains("hidden")) return;
+      try {
+        const r = await fetch(`${fb}/rooms/${currentPin}.json`);
+        const data = await r.json();
+        if (data && typeof data === "object") {
+          leaderboard = data;
+          renderLeaderboard();
+        }
+      } catch {}
+    }, 2500);
+
+    document.getElementById("newPinBtn").onclick = () => {
+      currentPin = String(Math.floor(100000 + Math.random() * 900000));
+      leaderboard = {};
+      renderHostPin();
+      renderLeaderboard();
+    };
+    document.getElementById("openStudentTabBtn").onclick = () => {
+      const examParam = activeExamId ? `&exam=${encodeURIComponent(activeExamId)}` : "";
+      window.open(`live-classroom.html?mode=student&pin=${currentPin}${examParam}`, "_blank");
+    };
+    document.getElementById("clearLbBtn").onclick = () => { leaderboard = {}; renderLeaderboard(); };
+
+    // Student Quiz Flow (Anti-cheat: shuffled questions + shuffled options)
+    let sName = "", sPin = "", sQuestions = [], sIdx = 0, sScore = 0;
+
+    function startStudentQuiz() {
+      if (!ACTIVE_QUESTIONS.length) {
+        return alert("Chưa có bộ đề nào được tải từ Supabase! Giáo viên vui lòng lưu đề vào Kho Đề Cloud ở Cổng chính trước.");
+      }
+      sQuestions = shuffle(ACTIVE_QUESTIONS).map(item => ({ ...item, opts: shuffle(item.opts) }));
+      sIdx = 0; sScore = 0;
+      document.getElementById("joinBox").classList.add("hidden");
+      document.getElementById("doneBox").classList.add("hidden");
+      document.getElementById("quizBox").classList.remove("hidden");
+      pushScore(sPin, sName, 0);
+      renderStudentQ();
+    }
+
+    function renderStudentQ() {
+      const item = sQuestions[sIdx];
+      document.getElementById("studentProgress").textContent = `Câu ${sIdx + 1} / ${sQuestions.length}`;
+      document.getElementById("studentScore").textContent = `Điểm: ${sScore}`;
+      document.getElementById("qText").textContent = item.q;
+      const visEl = document.getElementById("qVisual");
+      visEl.innerHTML = item.visual || "";
+      visEl.style.display = item.visual ? "block" : "none";
+      const box = document.getElementById("qOpts");
+      box.innerHTML = item.opts.map(opt => `<button class="opt-btn" type="button" data-raw="${esc(opt)}">${esc(opt)}</button>`).join("");
+      if (typeof window.renderMathInElement === "function") {
+        window.renderMathInElement(document.getElementById("quizBox"), {
+          delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+          throwOnError: false
+        });
+      }
+      box.querySelectorAll(".opt-btn").forEach(btn => {
+        btn.onclick = () => {
+          const isOk = btn.dataset.raw === item.ans;
+          btn.classList.add(isOk ? "correct" : "wrong");
+          if (isOk) sScore += 20;
+          pushScore(sPin, sName, sScore);
+          box.querySelectorAll(".opt-btn").forEach(b => b.disabled = true);
+          setTimeout(() => {
+            sIdx++;
+            if (sIdx < sQuestions.length) renderStudentQ();
+            else {
+              document.getElementById("quizBox").classList.add("hidden");
+              document.getElementById("doneBox").classList.remove("hidden");
+              document.getElementById("finalStudentScore").textContent = `${sName} đạt ${sScore} / ${sQuestions.length * 20} điểm!`;
+            }
+          }, 650);
+        };
+      });
+    }
+
+    document.getElementById("joinBtn").onclick = () => {
+      sPin = document.getElementById("joinPinInput").value.trim();
+      sName = document.getElementById("joinNameInput").value.trim();
+      if (!sPin || !sName) return alert("Vui lòng nhập đủ Mã PIN và Họ tên!");
+      startStudentQuiz();
+    };
+    document.getElementById("retryQuizBtn").onclick = startStudentQuiz;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadCloudExamsForLive();
+      if (params.get("mode") === "student") {
+        document.getElementById("switchHostBtn").classList.add("hidden");
+        showStudent();
+      } else {
+        showHost();
+      }
+    });
+  </script>
+  <script src="hub-dock.js" defer></script>
+</body>
+</html>

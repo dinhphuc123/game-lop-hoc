@@ -1,0 +1,11 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz,tkz-tab}
+\begin{document}
+\begin{tikzpicture}
+  \tkzTabInit[lgt=1.3,espcl=2.0]{$x$/0.8,$f'(x)$/0.8,$f(x)$/1.8}{$-\infty$,$-1$,$2$,$+\infty$}
+  \tkzTabLine{,+,0,-,0,+,}
+  \tkzTabVar{-/$-\infty$,+/$5$,-/$-2$,+/$+\infty$}
+\end{tikzpicture}
+\end{document}

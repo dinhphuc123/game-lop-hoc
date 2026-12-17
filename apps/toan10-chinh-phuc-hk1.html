@@ -1438,6 +1438,7 @@
   }
 </style>
   <link rel="stylesheet" href="../vendor/vn-ui-polish.css" />
+  <script src="de-toan12-hk1.js"></script>
 </head>
 <body>
 <div class="bg-decor" aria-hidden="true">
@@ -1470,6 +1471,13 @@
     </div>
 
     <div class="hud-actions">
+      <select id="gradeExamSelect" style="padding:6px 10px;border-radius:10px;border:2px solid #93c5fd;background:#fff;color:#0f172a;font-weight:700;font-size:12.5px;cursor:pointer;max-width:220px" title="Chọn nhanh bộ đề Toán 10 / 11 / 12">
+        <option value="default">Toán 10 (HK1) — Mặc định</option>
+        <option value="toan12-hk1-de03">Toán 12 HK1 — Đề số 03 (Mã 103)</option>
+        <option value="toan12-hk1-de02">Toán 12 HK1 — Đề số 02 (Mã 102)</option>
+        <option value="toan12-hk1-de04">Toán 12 HK1 — Đề số 04 (Mã 104)</option>
+        <option value="toan12-hk1-de05">Toán 12 HK1 — Đề số 05 (Mã 105)</option>
+      </select>
       <button class="btn-3d btn-green btn-sm" id="btnImportExam" type="button">📂 Nhập đề</button>
       <button class="btn-3d btn-purple btn-sm" id="btnMapNav" type="button">🗺️ Bản đồ</button>
       <button class="btn-3d btn-orange btn-sm" id="btnTimerSettings" type="button">⏱️ Thời gian</button>
@@ -3677,6 +3685,34 @@
     importStatusEl.className = "import-status";
     applyExamToGame(DEFAULT_QUESTIONS.slice(), "Toán 10 • GDPT 2018 • Bám sát Đề cương ôn tập");
   });
+
+  // 3-Grade Exam Switcher (Toán 10 + 4 đề Toán 12 HK1 từ de-toan12-hk1.js)
+  const gradeExamSelect = document.getElementById("gradeExamSelect");
+  if (gradeExamSelect) {
+    gradeExamSelect.addEventListener("change", () => {
+      const val = gradeExamSelect.value;
+      if (val === "default") {
+        applyExamToGame(DEFAULT_QUESTIONS.slice(), "Toán 10 • GDPT 2018 • Bám sát Đề cương ôn tập");
+        return;
+      }
+      const ex = (window.DE_TOAN12_HK1 || []).find(e => e.id === val);
+      if (!ex) return;
+      const mapped = ex.mcq.map((q, i) => ({
+        id: i + 1,
+        stage: Math.min(4, Math.floor(i / 3)),
+        type: "mcq",
+        typeLabel: "Trắc nghiệm",
+        topic: ex.title,
+        source: `Phần I — Câu ${i + 1}`,
+        stem: q.prompt + (q.visual ? `<div style="margin-top:8px">${q.visual}</div>` : ""),
+        options: q.options,
+        answer: q.correctIndex,
+        explain: q.explain
+      }));
+      playTingTing();
+      applyExamToGame(mapped, `${ex.title} • ${mapped.length} câu (Có hình TikZ SVG)`);
+    });
+  }
 
   // Initial HUD sync & KaTeX verification
   updateHUD();

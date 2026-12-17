@@ -3475,7 +3475,7 @@
       ? `📋 Đã nhận diện <strong>${importedDraft.length} câu hỏi</strong> — <span style="color:#c2410c;">còn ${missingCount} câu chưa rõ đáp án, giáo viên vui lòng chọn xác nhận bên dưới trước khi nạp:</span>`
       : `✅ Đã nhận diện và xác nhận đủ đáp án cho <strong>${importedDraft.length} câu hỏi</strong>! Sẵn sàng nạp vào 5 chặng trò chơi.`;
 
-    btnApplyImportedExam.disabled = missingCount > 0;
+    btnApplyImportedExam.disabled = importedDraft.length === 0;
 
     importedDraft.forEach((q, idx) => {
       const ok = questionHasCompleteAnswer(q);
@@ -3552,7 +3552,7 @@
           q.blanks[0].accepted = v ? [v] : [];
           q.explain = v ? `Đáp số đúng là ${v}.` : "Đáp số hoàn toàn chính xác.";
           const stillMissing = importedDraft.filter(item => !questionHasCompleteAnswer(item)).length;
-          btnApplyImportedExam.disabled = stillMissing > 0;
+          btnApplyImportedExam.disabled = importedDraft.length === 0;
           card.classList.toggle("needs-ans", !v);
         });
         ansBar.appendChild(inp);
@@ -3662,8 +3662,10 @@
 
   btnApplyImportedExam.addEventListener("click", () => {
     if (importedDraft.length === 0) return;
+    const validDraft = importedDraft.filter(q => questionHasCompleteAnswer(q));
+    const finalDraft = validDraft.length ? validDraft : importedDraft;
     playTingTing();
-    applyExamToGame(importedDraft, `Đề đã nhập: ${currentExamName} • ${importedDraft.length} câu`);
+    applyExamToGame(finalDraft, `Đề đã nhập: ${currentExamName} • ${finalDraft.length} câu`);
   });
 
   document.getElementById("btnRestoreDefaultExam").addEventListener("click", () => {

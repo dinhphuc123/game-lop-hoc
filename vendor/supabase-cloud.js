@@ -3,9 +3,16 @@
 window.CloudExams = (function () {
   const CFG_KEY = "phuc_supabase_cfg_v1";
   const AUTH_KEY = "phuc_supabase_auth_v1";
+  const DEFAULT_URL = "https://fceewmnzlrtiwhpiunmw.supabase.co";
+  const DEFAULT_ANON_KEY = "sb_publishable_2rFu5Znoe7Sa1sNqsb_2xQ_9RuxqoJr";
 
   const getConfig = () => {
-    try { return JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); } catch { return {}; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+      return { url: saved.url || DEFAULT_URL, anonKey: saved.anonKey || DEFAULT_ANON_KEY };
+    } catch {
+      return { url: DEFAULT_URL, anonKey: DEFAULT_ANON_KEY };
+    }
   };
   const setConfig = (url, anonKey) => {
     localStorage.setItem(CFG_KEY, JSON.stringify({ url: (url || "").trim().replace(/\/$/, ""), anonKey: (anonKey || "").trim() }));
@@ -30,7 +37,7 @@ window.CloudExams = (function () {
     const headers = {
       apikey: anonKey,
       "Content-Type": "application/json",
-      ...(auth?.access_token ? { Authorization: `Bearer ${auth.access_token}` } : { Authorization: `Bearer ${anonKey}` }),
+      ...(auth?.access_token ? { Authorization: `Bearer ${auth.access_token}` } : {}),
       ...(opts.headers || {})
     };
     const res = await fetch(`${url}${path}`, { ...opts, headers });
